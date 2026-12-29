@@ -326,7 +326,7 @@ export async function getRoutineWithItems(
 
 export async function upsertRoutine(
   db: SQLiteDatabase,
-  routine: Omit<Routine, 'createdAt' | 'updatedAt'>,
+  routine: Omit<Routine, 'createdAt' | 'updatedAt'> & { createdAt?: string },
   items: Omit<RoutineItem, 'id' | 'routineId'>[],
 ): Promise<void> {
   const now = new Date().toISOString();
@@ -359,7 +359,7 @@ export async function upsertRoutine(
         routine.musicService,
         routine.musicPlaylist,
         routine.lastStartedAt,
-        now,
+        routine.createdAt ?? now,
         now,
       ],
     );
@@ -381,6 +381,14 @@ export async function upsertRoutine(
       );
     }
   });
+}
+
+export async function markRoutineStarted(
+  db: SQLiteDatabase,
+  id: string,
+  startedAt: string,
+): Promise<void> {
+  await db.runAsync('UPDATE routines SET last_started_at = ? WHERE id = ?', [startedAt, id]);
 }
 
 export async function deleteRoutine(db: SQLiteDatabase, id: string): Promise<void> {

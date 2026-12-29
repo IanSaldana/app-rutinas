@@ -34,5 +34,6 @@
 - Reproductor: tiempo por timestamps, anillo en hilo de UI, checkpoints en cada cambio de fase, notificaciones al salir de la app.
 
 ## Próximo paso
-- Pedir visto bueno para Fase 2 (Rutinas): catálogo de 4 rutinas sembradas con detalle editable, creador con selección de ejercicios, steppers de tiempos/rondas, favoritos y persistencia en SQLite.
+- **Fase 2 (Rutinas) completa y aprobada en iPhone**: `tsc`, `npx vitest run` (24), `expo-doctor` y bundle iOS correctos. No empezar Fase 3 (Reproductor) sin petición del usuario.
+- Pendiente menor: menú de acciones en Android (Alert solo muestra 3 botones). Fase 3 conecta el reproductor en Preparación; Fase 5 el botón "Importar".
 - Migración SQL como string TS (`001_initial.ts`) para compatibilidad con Metro sin configuración de artefactos `.sql`.

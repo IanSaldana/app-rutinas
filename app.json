@@ -36,7 +36,17 @@
           "backgroundColor": "#EEF1F6"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite acceder a tus fotos para elegir la imagen de un ejercicio.",
+          "cameraPermission": "Permite usar la cámara para tomar la foto de un ejercicio.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true

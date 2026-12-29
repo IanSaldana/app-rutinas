@@ -1,7 +1,9 @@
+import { useSQLiteContext } from 'expo-sqlite';
 import { AccessibilityInfo } from 'react-native';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { getProfile, updateProfile } from '@/src/data/db/repositories';
 import { colors, darkColors } from './tokens';
 import type { ThemeColors } from './tokens';
 
@@ -39,8 +41,24 @@ export function useReducedMotion(): boolean {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<ThemeMode>('light');
+  const db = useSQLiteContext();
+  const [mode, setModeState] = useState<ThemeMode>('light');
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    let active = true;
+    getProfile(db).then((profile) => {
+      if (active) setModeState(profile.theme);
+    });
+    return () => {
+      active = false;
+    };
+  }, [db]);
+
+  const setMode = (next: ThemeMode) => {
+    setModeState(next);
+    void updateProfile(db, { theme: next });
+  };
 
   const value = useMemo<ThemeContextValue>(
     () => ({

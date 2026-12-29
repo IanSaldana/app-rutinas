@@ -35,3 +35,18 @@ Regla general aplicada: **en lo visual manda la maqueta; en lo funcional manda e
 | Componentes nativos RN + `react-native-svg`, sin WebView ni HTML copiado; valores únicamente desde `src/theme/tokens.ts` | Instrucción explícita del usuario y prompt §10 |
 | Sin commit automático y sin comentarios en el código | Reglas de operación del proyecto |
 | Música diferida a Fase 7 con `MusicProvider` común y capacidades por adaptador; YouTube Music solo por enlace | Prompt §11: la app funciona completa sin música; se revisarán docs y términos vigentes y se entregará un resumen antes de implementar cada servicio. Sin cuenta de pago, associated domains (Spotify OAuth) y MusicKit no se pueden probar en dispositivo |
+
+## Fase 2 (Rutinas)
+
+| Decisión | Motivo |
+|---|---|
+| Inicio: búsqueda y orden discretos sobre la lista; tocar una fila o la tarjeta destacada abre el editor y un botón ⋯ abre las acciones | Elegido por el usuario; la maqueta no muestra estos controles y el prompt §3 los exige |
+| Biblioteca: chips de grupo muscular como la maqueta y botón "Filtros" con panel para equipo y dificultad | Elegido por el usuario; mantiene la maqueta limpia sin perder filtros del prompt §5 |
+| Editor: color, ilustración y categoría en una fila plegable "Apariencia"; sin foto propia por rutina | La maqueta no los muestra; el prompt §4 pide "color o imagen" y categoría opcional |
+| Exportar solo desde las acciones de la tarjeta, no desde el editor; un único botón "Guardar" arriba | Manda lo visual (`Editor.dc.html`) y se evita duplicar acciones |
+| Los colores de rutina se limitan a fondos claros; un color oscuro guardado se muestra como ámbar en la miniatura | La ilustración oscura sería invisible sobre fondo oscuro |
+| El peso en lb se convierte y guarda en kg | `weightKg` es la base del cálculo de calorías |
+| El borrador de una rutina nueva usa una clave fija y solo se guarda si hay cambios | Permite recuperarlo al volver a pulsar "+" sin preguntar por borradores vacíos |
+| `PRAGMA foreign_keys = ON` en cada arranque | SQLite lo aplica por conexión; antes solo se activaba al migrar |
+| Fase 2 aprobada tras la prueba en iPhone, con las diferencias anteriores respecto a la maqueta | Visto bueno del usuario; el menú de acciones en Android (Alert limitado a 3 botones) queda como deuda porque la prueba fue en iOS |
+

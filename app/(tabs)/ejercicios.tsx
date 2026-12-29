@@ -1,5 +1,5 @@
-import { SeedSummary } from '@/src/components/SeedSummary';
+import { LibraryScreen } from '@/src/screens/LibraryScreen';
 
 export default function EjerciciosScreen() {
-  return <SeedSummary title="Ejercicios" />;
+  return <LibraryScreen mode="catalog" />;
 }

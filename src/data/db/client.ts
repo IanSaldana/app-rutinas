@@ -9,6 +9,7 @@ export const DATABASE_NAME = 'rutinas.db';
 export const DATABASE_VERSION = 1;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
+  await db.execAsync('PRAGMA foreign_keys = ON');
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const currentVersion = row?.user_version ?? 0;
 
@@ -119,4 +120,56 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   });
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
+}
+
+export async function restoreExampleRoutines(db: SQLiteDatabase): Promise<void> {
+  const now = new Date().toISOString();
+  await db.withTransactionAsync(async () => {
+    const existing = await db.getAllAsync<{ id: string }>('SELECT id FROM routines');
+    const ids = new Set(existing.map((row) => row.id));
+    for (const routine of SEED_ROUTINES) {
+      if (ids.has(routine.id)) continue;
+      await db.runAsync(
+        `INSERT INTO routines
+          (id, name, color, image_uri, icon_key, category, work_sec, rest_sec,
+           rounds, rest_between_rounds_sec, favorite, music_service, music_playlist,
+           last_started_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          routine.id,
+          routine.name,
+          routine.color,
+          null,
+          routine.iconKey,
+          routine.category,
+          routine.workSec,
+          routine.restSec,
+          routine.rounds,
+          routine.restBetweenRoundsSec,
+          routine.favorite ? 1 : 0,
+          null,
+          null,
+          null,
+          now,
+          now,
+        ],
+      );
+      for (const item of routine.items) {
+        await db.runAsync(
+          `INSERT INTO routine_items
+            (id, routine_id, exercise_id, position, work_sec_override, rest_sec_override, note)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [
+            `${routine.id}-${item.position}-${item.exerciseId}`,
+            routine.id,
+            item.exerciseId,
+            item.position,
+            item.workSecOverride,
+            item.restSecOverride,
+            item.note,
+          ],
+        );
+      }
+    }
+  });
 }

@@ -1,16 +1,51 @@
 import { useFonts } from 'expo-font';
-import { SQLiteProvider } from 'expo-sqlite';
+import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { Suspense, useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Suspense, useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
 import { DATABASE_NAME, migrateDbIfNeeded } from '@/src/data/db/client';
+import { getProfile } from '@/src/data/db/repositories';
+import { OnboardingScreen } from '@/src/screens/OnboardingScreen';
 import { ThemeProvider } from '@/src/theme/ThemeProvider';
 
 export { ErrorBoundary } from 'expo-router';
 
 SplashScreen.preventAutoHideAsync();
+
+function RootContent() {
+  const db = useSQLiteContext();
+  const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getProfile(db).then((profile) => {
+      if (active) setOnboardingDone(profile.onboardingDone);
+    });
+    return () => {
+      active = false;
+    };
+  }, [db]);
+
+  if (onboardingDone === null) return null;
+
+  return (
+    <ThemeProvider>
+      {!onboardingDone ? (
+        <OnboardingScreen onDone={() => setOnboardingDone(true)} />
+      ) : (
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="editor" />
+          <Stack.Screen name="seleccion-ejercicios" />
+          <Stack.Screen name="preparacion" />
+        </Stack>
+      )}
+    </ThemeProvider>
+  );
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -32,14 +67,12 @@ export default function RootLayout() {
   }
 
   return (
-    <Suspense fallback={null}>
-      <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDbIfNeeded} useSuspense>
-        <ThemeProvider>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-          </Stack>
-        </ThemeProvider>
-      </SQLiteProvider>
-    </Suspense>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Suspense fallback={null}>
+        <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDbIfNeeded} useSuspense>
+          <RootContent />
+        </SQLiteProvider>
+      </Suspense>
+    </GestureHandlerRootView>
   );
 }

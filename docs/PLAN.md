@@ -18,18 +18,21 @@ Reglas: una fase a la vez, **no avanzar sin aprobación**. Al cerrar cada fase: 
 - [x] Entregar resumen y cómo probar el seed antes de Fase 2.
 
 ## Fase 2 — Rutinas
-- [ ] Onboarding breve y omitible: peso, unidad kg/lb, objetivo semanal, explicación de calorías.
-- [ ] Inicio: tarjeta destacada, lista de rutinas, resumen semanal (sesiones vs objetivo, minutos, racha, barras L–D) y botón de crear.
-- [ ] Inicio: búsqueda, orden por recientes/favoritas/duración y banner "Continuar rutina" si hay checkpoint.
-- [ ] Acciones de tarjeta: editar, duplicar, favorita, exportar, eliminar con deshacer.
-- [ ] Estado vacío útil que ofrece las rutinas de ejemplo.
-- [ ] Biblioteca: grid de 2 columnas, búsqueda sin tildes y filtros por grupo muscular, equipamiento y dificultad.
-- [ ] Biblioteca: alta de ejercicio propio con foto de cámara o galería e ilustración neutra de respaldo.
-- [ ] Editor: nombre, color/imagen, categoría opcional y 4 steppers (trabajo, descanso, vueltas, descanso entre vueltas a 60 s).
-- [ ] Editor: selección múltiple desde Biblioteca, repetir un mismo ejercicio, reordenar arrastrando, duplicar y eliminar con deslizamiento.
-- [ ] Editor: sobrescritura de trabajo/descanso por ejercicio, duración total en vivo, validaciones y borrador automático.
-- [ ] Preparación: nota de la última sesión, lista de ejercicios, selector de música y botón "Iniciar rutina".
-- [ ] Verificar criterio "crear rutina de 5 ejercicios en <1 min" y pedir visto bueno para Fase 3.
+**Completada y aprobada** por el usuario en iPhone. Verificada con `tsc`, pruebas, `expo-doctor` y bundle iOS.
+
+- [x] Onboarding breve y omitible: peso, unidad kg/lb, objetivo semanal, explicación de calorías.
+- [x] Inicio: tarjeta destacada, lista de rutinas, resumen semanal (sesiones vs objetivo, minutos, racha, barras L–D) y botón de crear.
+- [x] Inicio: búsqueda, orden por recientes/favoritas/duración y banner "Continuar rutina" si hay checkpoint.
+- [x] Acciones de tarjeta: editar, duplicar, favorita, exportar, eliminar con deshacer (en Android el menú nativo solo muestra 3 opciones: pendiente).
+- [x] Estado vacío útil que ofrece las rutinas de ejemplo.
+- [x] Biblioteca: grid de 2 columnas, búsqueda sin tildes y filtros por grupo muscular, equipamiento y dificultad.
+- [x] Biblioteca: alta de ejercicio propio con foto de cámara o galería e ilustración neutra de respaldo.
+- [x] Editor: nombre, color/imagen, categoría opcional y 4 steppers (trabajo, descanso, vueltas, descanso entre vueltas a 60 s).
+- [x] Editor: selección múltiple desde Biblioteca, repetir un mismo ejercicio, reordenar arrastrando, duplicar y eliminar con deslizamiento.
+- [x] Editor: sobrescritura de trabajo/descanso por ejercicio, duración total en vivo, validaciones y borrador automático.
+- [x] Preparación: nota de la última sesión, lista de ejercicios, selector de música (deshabilitado hasta Fase 7) y botón "Iniciar rutina" (sin reproductor hasta Fase 3).
+- [x] Prueba en iPhone: comparación visual con la maqueta, arrastre, deslizamiento, cámara/galería, borrador y compartir.
+- [x] Verificar criterio "crear rutina de 5 ejercicios en <1 min" y pedir visto bueno para Fase 3.
 
 ## Fase 3 — Reproductor
 - [ ] `timeline.ts`: generar segmentos desde la rutina (cuenta, trabajo, descansos, descanso entre vueltas).
@@ -86,7 +89,7 @@ Reglas: una fase a la vez, **no avanzar sin aprobación**. Al cerrar cada fase: 
 - [ ] Verificar que no haya secretos en el código y pedir visto bueno de cierre.
 
 ## Criterios de aceptación
-- [ ] Crear una rutina de 5 ejercicios en menos de 1 minuto.
+- [x] Crear una rutina de 5 ejercicios en menos de 1 minuto.
 - [ ] Rutina de 30 minutos con menos de 1 segundo de desfase.
 - [ ] Bloquear el teléfono 2 minutos y volver muestra la fase correcta.
 - [ ] Avisos audibles sobre música de otra app sin detenerla.
