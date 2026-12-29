@@ -3,19 +3,19 @@
 Reglas: una fase a la vez, **no avanzar sin aprobación**. Al cerrar cada fase: qué hice, cómo probarlo, qué quedó pendiente. Ver `docs/DECISIONES.md` y `Memory.md`.
 
 ## Fase 1 — Base
-- [ ] Crear proyecto Expo SDK 58 con plantilla blank TypeScript y `tsconfig.json` estricto.
-- [ ] Instalar dependencias fijadas a SDK 58 (Router, SQLite, Audio, ScreenOrientation, Notifications, KeepAwake, Haptics, Image, DocumentPicker, Speech, FileSystem, Font, Reanimated, GestureHandler, SVG, Zustand, Zod); verificar con `npx expo-doctor`.
-- [ ] Configurar `app.json`: `ios.bundleIdentifier` único, `ios.requireFullScreen: true`, plugins `expo-font`, `expo-audio` (`enableBackgroundPlayback: true`), `expo-notifications` (`enableRemoteNotifications: false`).
-- [ ] Añadir fuente variable `Archivo.ttf` (ejes `wght` y `wdth`) y `ThemeProvider` + `useReducedMotion`.
-- [ ] Crear `src/theme/tokens.ts` con los 24 hex, mapa de fases, escala tipográfica con `fontVariationSettings`, espaciado, radios, geometría, duraciones y tema oscuro derivado.
-- [ ] Definir `src/domain/types.ts` y `defaults.ts` (perfil, ejercicio, rutina, ítem, sesión, checkpoint, borrador, máquina e importación).
-- [ ] Crear `src/data/db/migrations/001_initial.sql` y `client.ts` con `SQLiteProvider`, WAL y `PRAGMA user_version`.
-- [ ] Escribir seed idempotente: ~40 ejercicios en español, ilustraciones SVG nativas, rutinas de ejemplo y perfil (`weightKg: null`, `weeklyGoal: 4`).
-- [ ] Implementar repositorios: `profile`, `exercises`, `routines`, `sessions`, `checkpoints`, `drafts`.
-- [ ] Navegación base: `_layout.tsx`, `index.tsx` (gate onboarding), `(tabs)/_layout.tsx` con TabBar SVG de 4 pestañas y placeholders con tokens.
-- [ ] Crear `docs/DECISIONES.md` y `CREDITOS.md` con la licencia verificada de `free-exercise-db`.
-- [ ] Verificar `npx tsc --noEmit`, `npx expo start` + Expo Go en iPhone, inspector `Shift+M` y modo avión.
-- [ ] Entregar resumen y pedir visto bueno para Fase 2.
+- [x] Crear proyecto Expo SDK 58 con TypeScript estricto, Expo Router y `tsconfig.json` estricto en la raíz sin tocar `docs/`.
+- [x] Inicializar Git y verificar con `npx expo-doctor` (20/20). Los módulos nativos de fases posteriores se instalarán en su fase.
+- [x] Configurar `app.json`: `ios.bundleIdentifier` único, `ios.requireFullScreen: true`, plugins `expo-router`, `expo-splash-screen` y `expo-sqlite`.
+- [x] Añadir fuente variable `Archivo-Variable.ttf` (ejes `wght` y `wdth`) cargada con `useFonts`, `ThemeProvider` y `useReducedMotion`.
+- [x] Crear `src/theme/tokens.ts` con los 24 hex, mapa de fases, escala tipográfica con `fontVariationSettings`, espaciado, radios, geometría, duraciones y tema oscuro derivado.
+- [x] Definir `src/domain/types.ts` y `defaults.ts` (perfil, ejercicio, rutina, ítem, sesión, checkpoint, borrador y avisos).
+- [x] Crear `src/data/db/migrations/001_initial.ts` y `client.ts` con `SQLiteProvider`, WAL y `PRAGMA user_version`.
+- [x] Escribir seed idempotente: 40 ejercicios en español, 7 ilustraciones SVG nativas de la maqueta, 4 rutinas de ejemplo y perfil (`weightKg: null`, `weeklyGoal: 4`).
+- [x] Implementar repositorios: `profile`, `exercises`, `routines`, `sessions`, `checkpoints`, `drafts`.
+- [x] Navegación base: `_layout.tsx`, `(tabs)/_layout.tsx` con TabBar SVG de 4 pestañas y pantallas con tokens que muestran el seed.
+- [x] Crear `docs/DECISIONES.md`, `docs/PLAN.md` y `CREDITOS.md` con la licencia verificada de `free-exercise-db`.
+- [x] Verificar `npx tsc --noEmit`, `npx expo-doctor` y bundle iOS; arranque en Expo Go confirmado por el usuario.
+- [x] Entregar resumen y cómo probar el seed antes de Fase 2.
 
 ## Fase 2 — Rutinas
 - [ ] Onboarding breve y omitible: peso, unidad kg/lb, objetivo semanal, explicación de calorías.

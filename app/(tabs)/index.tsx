@@ -1,5 +1,5 @@
-import { ScreenPlaceholder } from '@/src/components/ScreenPlaceholder';
+import { SeedSummary } from '@/src/components/SeedSummary';
 
 export default function RutinasScreen() {
-  return <ScreenPlaceholder title="Tus rutinas" subtitle="Fase 1 · navegación y tokens" />;
+  return <SeedSummary title="Tus rutinas" />;
 }

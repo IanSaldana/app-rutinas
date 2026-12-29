@@ -1,8 +1,8 @@
 # Memory — app-rutinas
 
 ## Estado
-- Fase 0 cerrada. **Fase 1, primera parte hecha**: proyecto Expo SDK 58 + TS estricto en la raíz, Git inicializado, navegación Expo Router (4 pestañas SVG), `src/theme/tokens.ts`, `ThemeProvider` y Archivo variable cargada con `useFonts`. Sin base de datos todavía.
-- Fuentes: `docs/PROMPT-app-rutinas.md` (funcional) y `docs/maqueta/` (visual). Ver `docs/PLAN.md` y `docs/DECISIONES.md`.
+- **Fase 1 completa**: Expo SDK 58 + TS estricto, Git inicializado, navegación Expo Router (4 pestañas SVG), `src/theme/tokens.ts`, `ThemeProvider`, Archivo variable (`useFonts`), `expo-sqlite ~58.0.20` con `SQLiteProvider` + WAL + `user_version`, migración `001_initial.ts`, seed idempotente de 40 ejercicios + 7 SVG de la maqueta + 4 rutinas y repositorios.
+- Fuentes: `docs/PROMPT-app-rutinas.md` (funcional) y `docs/maqueta/` (visual). Ver `docs/PLAN.md`, `docs/DECISIONES.md` y `CREDITOS.md`.
 - Verificado: `npx tsc --noEmit`, `npx expo-doctor` (20/20) y `npx expo export --platform ios`.
 
 ## Reglas de oro
@@ -34,4 +34,5 @@
 - Reproductor: tiempo por timestamps, anillo en hilo de UI, checkpoints en cada cambio de fase, notificaciones al salir de la app.
 
 ## Próximo paso
-- Resto de Fase 1 tras visto bueno: `expo-sqlite` (migración + WAL + `user_version`), seed de ~40 ejercicios SVG y rutinas de ejemplo, repositorios y `CREDITOS.md`; luego `npx expo start` + Expo Go en iPhone.
+- Pedir visto bueno para Fase 2 (Rutinas): catálogo de 4 rutinas sembradas con detalle editable, creador con selección de ejercicios, steppers de tiempos/rondas, favoritos y persistencia en SQLite.
+- Migración SQL como string TS (`001_initial.ts`) para compatibilidad con Metro sin configuración de artefactos `.sql`.
