@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1B2A41}a:hover{color:#3A4D6B}
+a:focus-visible,button:focus-visible{outline:3px solid #2F6FDE;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF1F6; color: #1B2A41; font-family: Archivo, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; min-height: 0; padding: 56px 20px 0; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-size: 32px; font-weight: 700; font-stretch: 112%; letter-spacing: -0.02em">Tus rutinas</h1>
+      <a href="Editor.dc.html" aria-label="Crear rutina" style="width: 48px; height: 48px; border-radius: 24px; background: #1B2A41; display: grid; place-items: center">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v16M3 11h16" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"></path></svg>
+      </a>
+    </div>
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 20px">
+      <div>
+        <div style="font-size: 17px; font-weight: 600">3 de 4 sesiones</div>
+        <div style="font-size: 14px; color: #52617A; margin-top: 4px">48 min esta semana</div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: flex-end">
+        <sc-for list="{{ dias }}" as="d" hint-placeholder-count="7">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <div style="width: 16px; height: {{ d.h }}; border-radius: 8px; background: {{ d.c }}"></div>
+            <div style="font-size: 12px; color: #52617A">{{ d.n }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="background: #1B2A41; color: #FFFFFF; border-radius: 28px; height: 226px; flex-shrink: 0; position: relative; overflow: hidden">
+      <svg width="210" height="210" viewBox="0 0 200 200" aria-hidden="true" style="position: absolute; right: -6px; top: 4px">
+        <circle cx="100" cy="30" r="14" fill="#FFFFFF"></circle>
+        <path d="M100 60V110M100 110L70 172M100 110L130 172M100 62L62 28M100 62L138 28" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <div style="position: absolute; left: 22px; top: 22px; width: 170px">
+        <h2 style="margin: 0; font-size: 26px; line-height: 1.08; font-weight: 700; font-stretch: 112%; letter-spacing: -0.01em">Cuerpo completo</h2>
+        <div style="font-size: 15px; line-height: 1.45; color: #C3CEDF; margin-top: 10px">16 min, 6 ejercicios<br>Última vez: domingo</div>
+      </div>
+      <a href="Preparacion.dc.html" style="position: absolute; left: 22px; bottom: 22px; height: 52px; padding: 0 24px 0 20px; border-radius: 26px; background: #FFB627; color: #1B2A41; text-decoration: none; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 10px">
+        <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 2l12 7-12 7z" fill="#1B2A41" stroke="#1B2A41" stroke-width="2.5" stroke-linejoin="round"></path></svg>
+        Iniciar
+      </a>
+    </div>
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{ rutinas }}" as="r" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #D5DCE7">
+          <div style="width: 60px; height: 60px; border-radius: 16px; background: {{ r.bg }}; flex-shrink: 0">
+            <svg width="60" height="60" viewBox="0 0 200 200" aria-hidden="true"><circle cx="{{ r.x }}" cy="{{ r.y }}" r="14" fill="#1B2A41"></circle><path d="{{ r.d }}" fill="none" stroke="#1B2A41" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+          <a href="Editor.dc.html" style="flex: 1; text-decoration: none; min-width: 0">
+            <div style="font-size: 17px; font-weight: 600">{{ r.nombre }}</div>
+            <div style="font-size: 14px; color: #52617A; margin-top: 4px">{{ r.info }}</div>
+          </a>
+          <a href="Preparacion.dc.html" aria-label="{{ r.aria }}" style="width: 48px; height: 48px; border-radius: 24px; background: #FFFFFF; display: grid; place-items: center">
+            <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 2l12 7-12 7z" fill="#1B2A41" stroke="#1B2A41" stroke-width="2.5" stroke-linejoin="round"></path></svg>
+          </a>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <nav aria-label="Principal" style="height: 84px; flex-shrink: 0; background: #FFFFFF; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 10px 8px 20px; box-sizing: border-box; font-size: 12px; text-align: center">
+    <a href="Main.dc.html" aria-current="page" style="text-decoration: none; font-weight: 700"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 7h18M4 13h18M4 19h11" stroke="#1B2A41" stroke-width="3.4" stroke-linecap="round"></path></svg><div>Rutinas</div></a>
+    <a href="Biblioteca.dc.html" style="text-decoration: none; color: #52617A"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M8 7v12M18 7v12M4 10v6M22 10v6M8 13h10" stroke="#52617A" stroke-width="2.4" stroke-linecap="round"></path></svg><div>Ejercicios</div></a>
+    <a href="Historial.dc.html" style="text-decoration: none; color: #52617A"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 21v-6M13 21V5M21 21V11" stroke="#52617A" stroke-width="2.8" stroke-linecap="round"></path></svg><div>Historial</div></a>
+    <a href="Ajustes.dc.html" style="text-decoration: none; color: #52617A"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 8h6M16 8h6M4 18h10M20 18h2" stroke="#52617A" stroke-width="2.4" stroke-linecap="round"></path><circle cx="13" cy="8" r="3" fill="none" stroke="#52617A" stroke-width="2.4"></circle><circle cx="17" cy="18" r="3" fill="none" stroke="#52617A" stroke-width="2.4"></circle></svg><div>Ajustes</div></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const min = [16, 0, 16, 0, 0, 0, 16];
+    return {
+      dias: ['L','M','X','J','V','S','D'].map((n, i) => ({ n, h: ['44px','16px','44px','16px','16px','16px','44px'][i], c: min[i] ? '#1B2A41' : '#CBD4E1' })),
+      rutinas: [
+        { nombre: 'Piernas rápido', info: '10 min, 4 ejercicios', bg: '#FFD98A', x: 116, y: 46, d: 'M104 74L72 118L118 126L104 172H122M104 76L152 84' },
+        { nombre: 'Core sin equipo', info: '12 min, 5 ejercicios', bg: '#BFE5F0', x: 34, y: 112, d: 'M56 128L110 138L172 166M56 128V170H34' },
+        { nombre: 'Movilidad matinal', info: '8 min, 6 ejercicios', bg: '#D5DCE7', x: 34, y: 158, d: 'M56 160L104 124L142 108V172H158M56 164L98 172' }
+      ].map(r => ({ ...r, aria: 'Iniciar ' + r.nombre }))
+    };
+  }
+}
+</script>
+</body>
+</html>

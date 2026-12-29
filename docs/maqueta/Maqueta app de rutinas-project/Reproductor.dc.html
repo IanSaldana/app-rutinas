@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 844px; height: 390px; box-sizing: border-box; position: relative; overflow: hidden; background: {{ t.bg }}; color: {{ t.fg }}; font-family: Archivo, sans-serif; transition: background-color {{ fade }}, color {{ fade }}; padding: 16px 48px 14px; display: flex; flex-direction: column; gap: 10px">
+  <div style="height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 24px">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 700; font-stretch: 112%; letter-spacing: -0.02em; white-space: nowrap">{{ titulo }}</h1>
+    <div style="display: flex; align-items: center; gap: 16px">
+      <div style="font-size: 16px; white-space: nowrap">{{ progreso }}</div>
+      <a href="Main.dc.html" aria-label="Salir de la rutina" style="width: 44px; height: 44px; border-radius: 22px; background: {{ t.panel }}; display: grid; place-items: center">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="{{ t.fg }}" stroke-width="2.6" stroke-linecap="round"></path></svg>
+      </a>
+    </div>
+  </div>
+  <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <div style="border-radius: 28px; background: {{ t.panel }}; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; transition: background-color {{ fade }}">
+      <svg width="236" height="236" viewBox="0 0 200 200" role="img" aria-label="{{ ej.nombre }}">
+        <path d="M14 184H186" stroke="{{ t.track }}" stroke-width="4" stroke-linecap="round"></path>
+        <circle cx="{{ ej.x }}" cy="{{ ej.y }}" r="14" fill="{{ t.fg }}"></circle>
+        <path d="{{ ej.d }}" fill="none" stroke="{{ t.fg }}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <sc-if value="{{ cambioLado }}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; left: 16px; top: 16px; background: {{ t.fg }}; color: {{ t.bg }}; padding: 8px 14px; border-radius: 18px; font-size: 16px; font-weight: 700">Cambia de lado</div>
+      </sc-if>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+      <div style="width: 244px; height: 244px; position: relative; flex-shrink: 0">
+        <svg width="244" height="244" viewBox="0 0 254 254" aria-hidden="true" style="transform: rotate(-90deg)">
+          <circle cx="127" cy="127" r="116" fill="none" stroke="{{ t.track }}" stroke-width="18"></circle>
+          <circle cx="127" cy="127" r="116" fill="none" stroke="{{ t.ring }}" stroke-width="18" stroke-linecap="round" stroke-dasharray="728.8" stroke-dashoffset="{{ offset }}"></circle>
+        </svg>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+          <div role="timer" style="font-size: 84px; line-height: 0.95; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums">{{ tiempo }}</div>
+          <div style="font-size: 18px; font-weight: 600">{{ etiqueta }}</div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <button type="button" onClick="{{ anterior }}" aria-label="Ejercicio anterior" style="width: 52px; height: 52px; border: 0; border-radius: 26px; background: {{ t.panel }}; cursor: pointer; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 3v14L7 10zM4 3v14" fill="{{ t.fg }}" stroke="{{ t.fg }}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></svg></button>
+        <button type="button" onClick="{{ alternar }}" aria-label="{{ pausaAria }}" style="width: 76px; height: 76px; border: 0; border-radius: 38px; background: {{ t.fg }}; cursor: pointer; display: grid; place-items: center"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="{{ pausaIcono }}" fill="{{ t.bg }}" stroke="{{ t.bg }}" stroke-width="3" stroke-linejoin="round"></path></svg></button>
+        <button type="button" onClick="{{ siguiente }}" aria-label="Siguiente" style="width: 52px; height: 52px; border: 0; border-radius: 26px; background: {{ t.panel }}; cursor: pointer; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14l10-7zM16 3v14" fill="{{ t.fg }}" stroke="{{ t.fg }}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></svg></button>
+      </div>
+    </div>
+  </div>
+  <div style="height: 44px; flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: center">
+    <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+      <button type="button" onClick="{{ musica }}" aria-label="{{ musicaAria }}" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: {{ t.panel }}; cursor: pointer; display: grid; place-items: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 28 28" aria-hidden="true"><path d="{{ musicaIcono }}" fill="{{ t.fg }}" stroke="{{ t.fg }}" stroke-width="3" stroke-linejoin="round"></path></svg></button>
+      <div style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Playlist “Entrenar” en Spotify</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px">
+      <div style="flex: 1; display: flex; gap: 5px" aria-hidden="true">
+        <sc-for list="{{ tramos }}" as="s" hint-placeholder-count="12"><div style="flex: 1; height: 8px; border-radius: 4px; background: {{ s.c }}"></div></sc-for>
+      </div>
+      <sc-if value="{{ enDescanso }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ sumar }}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: {{ t.fg }}; color: {{ t.bg }}; font: 700 16px Archivo, sans-serif; cursor: pointer; white-space: nowrap">Sumar 10 s</button>
+      </sc-if>
+    </div>
+  </div>
+  <sc-if value="{{ enCuenta }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; background: #1B2A41; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 64px">
+      <div style="width: 330px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px">
+        <div style="font-size: 20px; color: #C3CEDF">Empieza con</div>
+        <div style="font-size: 44px; line-height: 1.02; font-weight: 700; font-stretch: 112%; letter-spacing: -0.02em">{{ ej.nombre }}</div>
+        <sc-if value="{{ esperando }}" hint-placeholder-val="{{ true }}">
+          <button type="button" onClick="{{ alternar }}" style="margin-top: 14px; height: 60px; padding: 0 32px; border: 0; border-radius: 30px; background: #FFB627; color: #1B2A41; font: 700 20px Archivo, sans-serif; cursor: pointer">Comenzar</button>
+        </sc-if>
+      </div>
+      <div aria-live="assertive" style="width: 340px; text-align: center; font-size: 340px; line-height: 1; font-weight: 800; font-stretch: 120%; color: #FFB627; font-variant-numeric: tabular-nums">{{ cuenta }}</div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ fin }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: #FFB627; color: #1B2A41; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px">
+      <div style="font-size: 64px; font-weight: 700; font-stretch: 116%; letter-spacing: -0.02em">Rutina terminada</div>
+      <a href="Resumen.dc.html" style="height: 60px; padding: 0 32px; border-radius: 30px; background: #1B2A41; color: #FFFFFF; text-decoration: none; font-size: 20px; font-weight: 700; display: flex; align-items: center">Ver resumen</a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"trabajo":{"editor":"range","default":60,"min":15,"max":120,"step":5,"unit":"s","section":"Tiempos"},"descanso":{"editor":"range","default":20,"min":5,"max":60,"step":5,"unit":"s","section":"Tiempos"},"velocidad":{"editor":"enum","default":"1x","options":["1x","5x"],"section":"Demostración"},"fase":{"editor":null,"default":"cuenta"},"restante":{"editor":null},"paso":{"editor":null},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const fase = props.fase ?? 'cuenta';
+    const paso = Number(props.paso ?? 0);
+    this.state = { fase, paso, total: 0, resta: 0, corre: false, musica: true };
+    const total = this.dura(fase, paso);
+    this.state.total = total;
+    this.state.resta = Number(props.restante ?? total);
+  }
+  ejercicios() {
+    return [
+      { nombre: 'Salto de tijera', x: 100, y: 30, d: 'M100 60V110M100 110L70 172M100 110L130 172M100 62L62 28M100 62L138 28' },
+      { nombre: 'Sentadilla', x: 116, y: 46, d: 'M104 74L72 118L118 126L104 172H122M104 76L152 84' },
+      { nombre: 'Flexiones', x: 32, y: 88, d: 'M54 118L114 141L172 170M54 118V172' },
+      { nombre: 'Zancada', uni: true, x: 100, y: 28, d: 'M100 58V108M100 108L142 118V172H158M100 108L84 152L42 168M100 64L124 86L150 78' },
+      { nombre: 'Escalador', x: 32, y: 84, d: 'M56 100L120 114L176 170M120 114L86 134L108 160M56 100V172H44' },
+      { nombre: 'Plancha', x: 34, y: 112, d: 'M56 128L110 138L172 170M56 128V170H34' }
+    ];
+  }
+  dura(fase, paso) {
+    if (fase === 'cuenta') return 3;
+    if (fase === 'trabajo') return Number(this.props.trabajo ?? 60);
+    if (fase === 'descanso') return paso === 5 ? 60 : Number(this.props.descanso ?? 20);
+    return 0;
+  }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.alCambiar = () => this.forceUpdate();
+    this.mq.addEventListener('change', this.alCambiar);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+    if (this.mq) this.mq.removeEventListener('change', this.alCambiar);
+    if (this.audio) this.audio.close();
+  }
+  tono(hz, seg) {
+    if (!this.audio) return;
+    const a = this.audio, o = a.createOscillator(), g = a.createGain();
+    o.frequency.value = hz;
+    g.gain.setValueAtTime(0.25, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + seg);
+    o.connect(g); g.connect(a.destination);
+    o.start(); o.stop(a.currentTime + seg);
+  }
+  vel() { return this.props.velocidad === '5x' ? 5 : 1; }
+  tick = () => {
+    const s = this.state;
+    if (!s.corre) return;
+    const resta = (this.finEn - performance.now()) / 1000 * this.vel();
+    if (resta <= 0) { this.avanzar(); }
+    else {
+      const antes = Math.ceil(s.resta), ahora = Math.ceil(resta);
+      if (ahora !== antes) {
+        if (s.fase === 'cuenta' || (s.fase === 'descanso' && ahora <= 3)) this.tono(660, 0.18);
+        if (s.fase === 'trabajo' && ahora === (s.total <= 15 ? 3 : 10)) { this.tono(880, 0.2); setTimeout(() => this.tono(880, 0.25), 240); }
+      }
+      this.setState({ resta });
+    }
+    this.raf = requestAnimationFrame(this.tick);
+  }
+  ir(fase, paso) {
+    const total = this.dura(fase, paso);
+    this.finEn = performance.now() + total * 1000 / this.vel();
+    this.setState({ fase, paso, total, resta: total, corre: fase === 'fin' ? false : this.state.corre });
+  }
+  avanzar() {
+    const { fase, paso } = this.state;
+    if (fase === 'cuenta') { this.tono(990, 0.5); this.ir('trabajo', paso); }
+    else if (fase === 'trabajo') {
+      this.tono(440, 0.7);
+      if (paso >= 11) this.ir('fin', paso); else this.ir('descanso', paso);
+    } else if (fase === 'descanso') { this.tono(990, 0.5); this.ir('trabajo', paso + 1); }
+  }
+  alternar = () => {
+    if (this.state.corre) { cancelAnimationFrame(this.raf); this.setState({ corre: false }); return; }
+    if (!this.audio) { const C = window.AudioContext || window.webkitAudioContext; if (C) this.audio = new C(); }
+    if (this.state.fase === 'cuenta') this.tono(660, 0.18);
+    this.finEn = performance.now() + this.state.resta * 1000 / this.vel();
+    this.setState({ corre: true }, () => { this.raf = requestAnimationFrame(this.tick); });
+  }
+  renderVals() {
+    const s = this.state, lista = this.ejercicios();
+    const aviso = s.fase === 'trabajo' && s.resta <= (s.total <= 15 ? 3 : 10);
+    const temas = {
+      trabajo: { bg: '#1B2A41', fg: '#FFFFFF', panel: '#2C3E5B', ring: '#FFB627', track: '#40526F' },
+      aviso: { bg: '#FFB627', fg: '#1B2A41', panel: '#FFCC69', ring: '#1B2A41', track: '#E39C0C' },
+      descanso: { bg: '#A9DCEB', fg: '#1B2A41', panel: '#CDECF4', ring: '#1B2A41', track: '#7FBFD1' }
+    };
+    const t = temas[aviso ? 'aviso' : s.fase === 'descanso' ? 'descanso' : 'trabajo'];
+    const des = s.fase === 'descanso';
+    const n = Math.min(11, des ? s.paso + 1 : s.paso);
+    const ej = lista[n % 6];
+    const seg = Math.max(0, Math.ceil(s.resta));
+    const quieto = this.mq && this.mq.matches;
+    const frac = s.total ? Math.max(0, Math.min(1, (quieto ? seg : s.resta) / s.total)) : 0;
+    const PAUSA = 'M8 5v18M20 5v18', PLAY = 'M7 4l16 10-16 10z';
+    const mitad = s.fase === 'trabajo' && ej.uni && s.resta <= s.total / 2 && s.resta > s.total / 2 - 4;
+    return {
+      t, ej, fade: quieto ? '0s' : '0.4s',
+      titulo: des ? 'Siguiente: ' + ej.nombre : ej.nombre,
+      progreso: 'Ejercicio ' + (n % 6 + 1) + ' de 6, vuelta ' + (n < 6 ? 1 : 2) + ' de 2',
+      tiempo: Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0'),
+      etiqueta: !s.corre && s.resta < s.total && this.audio ? 'En pausa' : des ? 'Descanso' : aviso ? 'Últimos segundos' : 'Trabajo',
+      offset: 728.8 * (1 - frac),
+      cuenta: Math.max(1, seg),
+      enCuenta: s.fase === 'cuenta', esperando: s.fase === 'cuenta' && !s.corre,
+      fin: s.fase === 'fin', enDescanso: des, cambioLado: mitad,
+      tramos: Array.from({ length: 12 }, (_, i) => ({ c: i < s.paso || (des && i === s.paso) ? t.fg : i === s.paso && !des ? t.ring : t.track })),
+      pausaIcono: s.corre || (this.props.fase && this.props.fase !== "cuenta" && !this.audio) ? PAUSA : PLAY, pausaAria: s.corre ? 'Pausar' : 'Reanudar',
+      musicaIcono: s.musica ? PAUSA : PLAY, musicaAria: s.musica ? 'Pausar música' : 'Reproducir música',
+      musica: () => this.setState({ musica: !s.musica }),
+      alternar: this.alternar,
+      siguiente: () => this.avanzar(),
+      anterior: () => this.ir('trabajo', des ? s.paso : Math.max(0, s.paso - 1)),
+      sumar: () => { this.finEn += 10000 / this.vel(); this.setState({ resta: s.resta + 10, total: Math.max(s.total, s.resta + 10) }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

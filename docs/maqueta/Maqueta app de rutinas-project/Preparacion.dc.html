@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Preparación</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1B2A41}a:hover{color:#3A4D6B}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF1F6; color: #1B2A41; font-family: Archivo, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #1B2A41; color: #FFFFFF; height: 274px; flex-shrink: 0; position: relative; border-radius: 0 0 32px 32px; overflow: hidden">
+    <svg width="230" height="230" viewBox="0 0 200 200" aria-hidden="true" style="position: absolute; right: -10px; bottom: 0"><circle cx="100" cy="30" r="14" fill="#FFFFFF"></circle><path d="M100 60V110M100 110L70 172M100 110L130 172M100 62L62 28M100 62L138 28" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <a href="Main.dc.html" aria-label="Volver" style="position: absolute; left: 14px; top: 52px; width: 44px; height: 44px; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4l-7 7 7 7" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+    <div style="position: absolute; left: 24px; bottom: 26px; width: 180px">
+      <h1 style="margin: 0; font-size: 32px; line-height: 1.04; font-weight: 700; font-stretch: 112%; letter-spacing: -0.02em">Cuerpo completo</h1>
+      <div style="font-size: 16px; line-height: 1.4; color: #C3CEDF; margin-top: 10px">16:20 en 2 vueltas</div>
+    </div>
+  </div>
+  <div style="flex: 1; min-height: 0; padding: 20px 20px 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="background: #FFE2A3; border-radius: 6px 20px 20px 20px; padding: 14px 16px">
+      <div style="font-size: 14px; font-weight: 700">Tu nota del domingo</div>
+      <div style="font-size: 16px; line-height: 1.4; margin-top: 4px">Bajar el descanso a 15 s y cuidar la rodilla en las zancadas.</div>
+    </div>
+    <div>
+      <sc-for list="{{ lista }}" as="e" hint-placeholder-count="6">
+        <div style="display: flex; justify-content: space-between; align-items: center; height: 34px; border-bottom: 1px solid #D5DCE7; font-size: 16px"><span style="font-weight: 600">{{ e.n }}</span><span style="color: #52617A; font-variant-numeric: tabular-nums">{{ e.t }}</span></div>
+      </sc-for>
+    </div>
+    <div>
+      <div style="font-size: 14px; color: #52617A; margin-bottom: 8px">Música</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{ servicios }}" as="s" hint-placeholder-count="3">
+          <button type="button" onClick="{{ s.elegir }}" aria-pressed="{{ s.on }}" style="height: 46px; border: 0; border-radius: 14px; background: {{ s.bg }}; color: {{ s.fg }}; font: 600 14px Archivo, sans-serif; cursor: pointer; padding: 0 4px">{{ s.n }}</button>
+        </sc-for>
+      </div>
+      <div style="font-size: 14px; line-height: 1.4; color: #52617A; margin-top: 8px">{{ detalle }}</div>
+    </div>
+  </div>
+  <div style="padding: 0 20px 34px">
+    <a href="Reproductor.dc.html" style="height: 60px; border-radius: 30px; background: #FFB627; color: #1B2A41; text-decoration: none; font-size: 19px; font-weight: 700; display: grid; place-items: center">Iniciar rutina</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { sel: 0 };
+  renderVals() {
+    const det = ['Se reproduce la playlist “Entrenar”.', 'Se reproduce la playlist “Cardio”.', 'Se abre la playlist en la app de YouTube Music.'];
+    return {
+      lista: ['Salto de tijera', 'Sentadilla', 'Flexiones', 'Zancada', 'Escalador', 'Plancha'].map(n => ({ n, t: '1:00' })),
+      servicios: ['Spotify', 'Apple Music', 'YouTube Music'].map((n, i) => ({ n, on: this.state.sel === i, bg: this.state.sel === i ? '#1B2A41' : '#FFFFFF', fg: this.state.sel === i ? '#FFFFFF' : '#1B2A41', elegir: () => this.setState({ sel: i }) })),
+      detalle: det[this.state.sel]
+    };
+  }
+}
+</script>
+</body>
+</html>

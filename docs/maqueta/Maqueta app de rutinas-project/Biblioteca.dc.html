@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Biblioteca de ejercicios</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1B2A41}a:hover{color:#3A4D6B}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF1F6; color: #1B2A41; font-family: Archivo, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 56px 20px 0; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-size: 32px; font-weight: 700; font-stretch: 112%; letter-spacing: -0.02em">Ejercicios</h1>
+      <a href="Importar.dc.html" style="height: 44px; padding: 0 18px; border-radius: 22px; background: #FFFFFF; font-size: 16px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Importar</a>
+    </div>
+    <input type="search" aria-label="Buscar ejercicio" placeholder="Buscar ejercicio" onInput="{{ buscar }}" style="height: 48px; box-sizing: border-box; border: 0; border-radius: 16px; background: #FFFFFF; padding: 0 16px; color: #1B2A41; font: 400 16px Archivo, sans-serif">
+    <div style="display: flex; gap: 6px">
+      <sc-for list="{{ filtros }}" as="f" hint-placeholder-count="5">
+        <button type="button" onClick="{{ f.elegir }}" aria-pressed="{{ f.on }}" style="height: 44px; flex: 1 1 auto; padding: 0 10px; border: 0; border-radius: 22px; background: {{ f.bg }}; color: {{ f.fg }}; font: 600 14px Archivo, sans-serif; cursor: pointer">{{ f.n }}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 16px 20px 20px">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px">
+      <sc-for list="{{ lista }}" as="e" hint-placeholder-count="6">
+        <button type="button" onClick="{{ e.alternar }}" aria-pressed="{{ e.on }}" style="border: 0; background: transparent; padding: 0; text-align: left; color: #1B2A41; font-family: Archivo, sans-serif; cursor: pointer">
+          <div style="height: 124px; border-radius: 20px; background: {{ e.bg }}; position: relative; display: grid; place-items: center">
+            <svg width="116" height="116" viewBox="0 0 200 200" aria-hidden="true"><circle cx="{{ e.x }}" cy="{{ e.y }}" r="14" fill="#1B2A41"></circle><path d="{{ e.d }}" fill="none" stroke="#1B2A41" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <sc-if value="{{ e.on }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-radius: 14px; background: #1B2A41; display: grid; place-items: center"><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M2 6l3.5 4L12 2" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></div></sc-if>
+          </div>
+          <div style="font-size: 16px; font-weight: 600; margin-top: 8px">{{ e.n }}</div>
+          <div style="font-size: 14px; color: #52617A; margin-top: 2px">{{ e.g }}</div>
+        </button>
+      </sc-for>
+    </div>
+    <sc-if value="{{ vacio }}" hint-placeholder-val="{{ false }}"><p style="font-size: 16px; line-height: 1.5; margin: 24px 0">No hay ejercicios con ese nombre. Prueba otra palabra o importa tu lista.</p></sc-if>
+  </div>
+  <div style="flex-shrink: 0; padding: 12px 20px 32px; background: #FFFFFF">
+    <a href="Editor.dc.html" style="height: 56px; border-radius: 28px; background: #FFB627; font-size: 18px; font-weight: 700; text-decoration: none; display: grid; place-items: center">{{ accion }}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { filtro: 'Todos', q: '', sel: ['Sentadilla', 'Plancha'] };
+  renderVals() {
+    const s = this.state;
+    const limpio = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const todos = [
+      ['Sentadilla', 'Piernas', 116, 46, 'M104 74L72 118L118 126L104 172H122M104 76L152 84'],
+      ['Salto de tijera', 'Cardio', 100, 30, 'M100 60V110M100 110L70 172M100 110L130 172M100 62L62 28M100 62L138 28'],
+      ['Plancha', 'Core', 34, 112, 'M56 128L110 138L172 170M56 128V170H34'],
+      ['Flexiones', 'Brazos', 30, 104, 'M54 118L114 141L172 170M54 118V172'],
+      ['Zancada', 'Piernas', 100, 28, 'M100 58V108M100 108L142 118V172H158M100 108L84 152L42 168M100 64L124 86L150 78'],
+      ['Escalador', 'Cardio', 32, 84, 'M56 100L120 114L176 170M120 114L86 134L108 160M56 100V172H44'],
+      ['Puente de glúteos', 'Piernas', 34, 158, 'M56 160L104 124L142 108V172H158M56 164L98 172']
+    ];
+    const lista = todos.filter(e => (s.filtro === 'Todos' || e[1] === s.filtro) && limpio(e[0]).includes(limpio(s.q)));
+    const n = s.sel.length;
+    return {
+      buscar: e => this.setState({ q: e.target.value }),
+      filtros: ['Todos', 'Piernas', 'Core', 'Cardio', 'Brazos'].map(f => ({ n: f, on: s.filtro === f, bg: s.filtro === f ? '#1B2A41' : '#DCE2EC', fg: s.filtro === f ? '#FFFFFF' : '#1B2A41', elegir: () => this.setState({ filtro: f }) })),
+      lista: lista.map(([nom, g, x, y, d]) => { const on = s.sel.includes(nom); return { n: nom, g, x, y, d, on, bg: on ? '#FFD98A' : '#FFFFFF', alternar: () => this.setState({ sel: on ? s.sel.filter(q => q !== nom) : [...s.sel, nom] }) }; }),
+      vacio: lista.length === 0,
+      accion: n === 0 ? 'Volver a la rutina' : n === 1 ? 'Agregar 1 ejercicio' : 'Agregar ' + n + ' ejercicios'
+    };
+  }
+}
+</script>
+</body>
+</html>

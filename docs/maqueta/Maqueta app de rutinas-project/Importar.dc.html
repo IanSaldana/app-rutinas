@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Importar ejercicios</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1B2A41}a:hover{color:#3A4D6B}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF1F6; color: #1B2A41; font-family: Archivo, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; min-height: 0; padding: 52px 20px 0; display: flex; flex-direction: column; gap: 22px">
+    <a href="Biblioteca.dc.html" aria-label="Volver" style="width: 44px; height: 44px; margin: 0 0 -14px -12px; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4l-7 7 7 7" fill="none" stroke="#1B2A41" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+    <div>
+      <h1 style="margin: 0; font-size: 32px; line-height: 1.08; font-weight: 700; font-stretch: 112%; letter-spacing: -0.02em">Revisa tu lista antes de importar</h1>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px">
+        <span style="font-size: 16px; color: #52617A">mis-ejercicios.csv</span>
+        <button type="button" style="height: 44px; border: 0; background: transparent; color: #1B2A41; padding: 0; font: 700 16px Archivo, sans-serif; text-decoration: underline; cursor: pointer">Cambiar archivo</button>
+      </div>
+    </div>
+    <div>
+      <div style="display: flex; gap: 4px; height: 14px" aria-hidden="true">
+        <div style="flex: 21; background: #1B2A41; border-radius: 7px 2px 2px 7px"></div>
+        <div style="flex: 2; background: #8FD0E2"></div>
+        <div style="flex: 1; background: #FFB627; border-radius: 2px 7px 7px 2px"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 15px"><span><b>21</b> listos</span><span><b>2</b> repetidos</span><span><b>1</b> con error</span></div>
+    </div>
+    <div style="background: #FFE2A3; border-radius: 20px; padding: 16px 18px">
+      <div style="font-size: 16px; font-weight: 700">Fila 4: falta el nombre</div>
+      <div style="font-size: 15px; line-height: 1.45; margin-top: 4px">No se importará. Corrígela en el archivo y vuelve a cargarlo si la necesitas.</div>
+    </div>
+    <fieldset style="border: 0; margin: 0; padding: 0">
+      <legend style="padding: 0; font-size: 18px; font-weight: 700">Sentadilla y Plancha ya existen</legend>
+      <div style="margin-top: 8px; background: #FFFFFF; border-radius: 20px; padding: 4px 18px">
+        <label style="display: flex; align-items: center; gap: 12px; height: 50px; font-size: 16px"><input type="radio" name="dup" checked="" style="width: 20px; height: 20px; margin: 0; accent-color: #1B2A41">Omitir los repetidos</label>
+        <label style="display: flex; align-items: center; gap: 12px; height: 50px; font-size: 16px"><input type="radio" name="dup" style="width: 20px; height: 20px; margin: 0; accent-color: #1B2A41">Reemplazar los míos</label>
+        <label style="display: flex; align-items: center; gap: 12px; height: 50px; font-size: 16px"><input type="radio" name="dup" style="width: 20px; height: 20px; margin: 0; accent-color: #1B2A41">Conservar ambos</label>
+      </div>
+    </fieldset>
+    <div style="font-size: 15px; line-height: 1.5; color: #52617A">Acepta JSON y CSV. <button type="button" style="border: 0; background: transparent; padding: 12px 0; color: #1B2A41; font: 700 15px Archivo, sans-serif; text-decoration: underline; cursor: pointer">Descargar plantilla</button></div>
+  </div>
+  <div style="padding: 0 20px 34px">
+    <a href="Biblioteca.dc.html" style="height: 60px; border-radius: 30px; background: #FFB627; font-size: 19px; font-weight: 700; text-decoration: none; display: grid; place-items: center">Importar ejercicios</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

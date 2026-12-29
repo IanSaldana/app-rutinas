@@ -1,0 +1,150 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Inicio",
+      "is_interactive": true
+    },
+    {
+      "file": "Bienvenida.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Bienvenida",
+      "is_interactive": true
+    },
+    {
+      "file": "Editor.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Editor de rutina",
+      "is_interactive": true
+    },
+    {
+      "file": "Biblioteca.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Biblioteca de ejercicios",
+      "is_interactive": true
+    },
+    {
+      "file": "Importar.dc.html",
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Importar",
+      "is_interactive": true
+    },
+    {
+      "file": "Preparacion.dc.html",
+      "x": 0,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "Preparación",
+      "is_interactive": true
+    },
+    {
+      "file": "Reproductor.dc.html",
+      "x": 470,
+      "y": 1264,
+      "w": 844,
+      "h": 390,
+      "title": "Reproductor funcional",
+      "is_interactive": true
+    },
+    {
+      "file": "FaseTrabajo.dc.html",
+      "x": 1394,
+      "y": 1264,
+      "w": 844,
+      "h": 390,
+      "title": "Fase de trabajo"
+    },
+    {
+      "file": "FaseAviso.dc.html",
+      "x": 470,
+      "y": 1718,
+      "w": 844,
+      "h": 390,
+      "title": "Últimos 10 segundos"
+    },
+    {
+      "file": "FaseDescanso.dc.html",
+      "x": 1394,
+      "y": 1718,
+      "w": 844,
+      "h": 390,
+      "title": "Descanso"
+    },
+    {
+      "file": "Resumen.dc.html",
+      "x": 0,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "Resumen final",
+      "is_interactive": true
+    },
+    {
+      "file": "Historial.dc.html",
+      "x": 470,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "Historial",
+      "is_interactive": true
+    },
+    {
+      "file": "Ajustes.dc.html",
+      "x": 940,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "Ajustes",
+      "is_interactive": true
+    }
+  ],
+  "annotations": [
+    {
+      "id": "t1",
+      "x": 0,
+      "y": -240,
+      "w": 240,
+      "maxW": 2270,
+      "text": "Crear la rutina",
+      "kind": "title1"
+    },
+    {
+      "id": "t2",
+      "x": 0,
+      "y": 1024,
+      "w": 240,
+      "maxW": 2238,
+      "text": "Entrenar",
+      "kind": "title1"
+    },
+    {
+      "id": "t3",
+      "x": 0,
+      "y": 2288,
+      "w": 240,
+      "maxW": 1330,
+      "text": "Cerrar y revisar",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}
