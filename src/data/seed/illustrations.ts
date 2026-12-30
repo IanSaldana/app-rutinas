@@ -9,6 +9,12 @@ export type IllustrationSpec = {
 };
 
 export const ILLUSTRATIONS: Record<IllustrationKey, IllustrationSpec> = {
+  neutro: {
+    x: 100,
+    y: 30,
+    d: 'M100 60V112M100 112L84 172M100 112L116 172M100 68L72 110M100 68L128 110',
+    background: 'surface',
+  },
   sentadilla: {
     x: 116,
     y: 46,

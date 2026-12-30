@@ -23,6 +23,7 @@ import { createPlayer, step } from '@/src/domain/player/machine';
 import type { PlayerEvent, PlayerState } from '@/src/domain/player/machine';
 import { planNotifications } from '@/src/domain/player/notifications';
 import { buildTimeline } from '@/src/domain/player/timeline';
+import { getPlayerView } from '@/src/domain/player/view';
 import type { Exercise } from '@/src/domain/types';
 import type { RoutineWithItems, Session } from '@/src/domain/types';
 import { createRoutineSnapshot, createSessionFromPlayer } from '@/src/domain/sessions';
@@ -41,6 +42,7 @@ export function usePlayerSession(routineId: string | undefined, resume: boolean)
   const stateRef = useRef<PlayerState | null>(null);
   const sessionId = useRef('');
   const savedKey = useRef('');
+  const visibleKey = useRef('');
   const writes = useRef<Promise<void>>(Promise.resolve());
   const alerts = useRef(DEFAULT_ALERTS);
   const names = useRef<ReadonlyMap<string, string>>(new Map());
@@ -68,7 +70,21 @@ export function usePlayerSession(routineId: string | undefined, resume: boolean)
   const commit = useCallback(
     (next: PlayerState, forceSave = false) => {
       stateRef.current = next;
-      setState(next);
+      const view = getPlayerView(next);
+      const visible = [
+        next.status,
+        next.index,
+        next.timer.durationMs,
+        next.timer.endsAt,
+        view.seconds,
+        view.sideSwitch,
+        view.phase,
+        view.label,
+      ].join('|');
+      if (visible !== visibleKey.current) {
+        visibleKey.current = visible;
+        setState(next);
+      }
       const key = `${next.status}:${next.index}:${next.timer.durationMs}`;
       if (!routineId || (!forceSave && key === savedKey.current)) return;
       savedKey.current = key;

@@ -1,9 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Appearance } from 'react-native';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { getProfile, updateProfile } from '@/src/data/db/repositories';
+import { updateProfile } from '@/src/data/db/repositories';
 import { colors, darkColors } from './tokens';
 import type { ThemeColors } from './tokens';
 
@@ -40,24 +40,26 @@ export function useReducedMotion(): boolean {
   return reduced;
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+export function ThemeProvider({
+  initialMode,
+  children,
+}: {
+  initialMode: ThemeMode;
+  children: ReactNode;
+}) {
   const db = useSQLiteContext();
-  const [mode, setModeState] = useState<ThemeMode>('light');
+  const [mode, setModeState] = useState<ThemeMode>(initialMode);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    let active = true;
-    getProfile(db).then((profile) => {
-      if (active) setModeState(profile.theme);
-    });
-    return () => {
-      active = false;
-    };
-  }, [db]);
+    Appearance.setColorScheme(mode);
+  }, [mode]);
 
   const setMode = (next: ThemeMode) => {
     setModeState(next);
-    void updateProfile(db, { theme: next });
+    updateProfile(db, { theme: next }).catch((error: unknown) =>
+      console.warn('No se pudo guardar el tema', error),
+    );
   };
 
   const value = useMemo<ThemeContextValue>(

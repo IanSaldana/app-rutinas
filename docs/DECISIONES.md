@@ -104,3 +104,20 @@ Regla general aplicada: **en lo visual manda la maqueta; en lo funcional manda e
 | El objetivo semanal en Ajustes conserva el rango de 1–7 sesiones del onboarding; el peso puede quedar vacío y kg/lb se convierte a la unidad de almacenamiento kg | Reutiliza el perfil y las reglas ya implementadas en Fase 2 |
 | Fase 4 aprobada tras la prueba del usuario en iPhone | Confirmación explícita de la prueba de resumen, calorías, calificación, nota, historial y ajustes |
 
+## Fase 6 (pulido)
+
+| Decisión | Motivo |
+|---|---|
+| Fases 5 y 7 quedan aplazadas; la Fase 6 se hace antes | Pedido del usuario |
+| El selector de tema ofrece solo Claro y Oscuro | La base guarda únicamente esos dos valores; se eligió no añadir la opción de sistema |
+| Los colores de marca (`brand`, `onBrand`, `onAccent`) no se invierten en modo oscuro | Garantiza contraste AA sobre fondos ámbar, celeste y azul marino |
+| La transición tarjeta → Preparación usa el zoom nativo de Expo Router (`Link.AppleZoom`, iOS 18+) | Corre en el sistema; en versiones anteriores se ve la transición normal |
+| Salir sin haber completado tiempo de trabajo no guarda sesión y limpia el checkpoint | Evita entradas vacías en el historial; precisa la regla de sesiones incompletas de la Fase 4 |
+| Solo los ejercicios propios se editan o eliminan; no se elimina uno usado en rutinas o borradores | Conserva la integridad de las rutinas; el historial ya tiene su copia |
+| Los ejercicios sin foto ni ilustración usan una figura neutra | Evita mostrar un movimiento que no corresponde |
+| La intensidad (MET) de un ejercicio propio se limita a 1–20, con 4 por defecto | Evita estimaciones de calorías absurdas |
+| "N de M ejercicios" cuenta ejercicios distintos, sin multiplicar por vueltas | Es la misma unidad que usan completados y omitidos |
+| Los cambios de valor en steppers, el cambio de lado y la cuenta 3-2-1 se anuncian al lector de pantalla | No dependen de ver la pantalla |
+| En Historial, deslizar a la derecha muestra Editar y Eliminar (con confirmación) | Pedido del usuario; también disponibles como acciones de accesibilidad |
+| Editar una sesión corrige completados, incompleta, calificación y nota; no cambia tiempos, calorías ni la copia de la rutina | La sesión guarda cantidades, no qué ejercicios se omitieron, y los tiempos son los medidos |
+| Fase 6 aprobada tras la prueba del usuario en iPhone | Confirmación explícita; las mediciones y criterios pendientes permanecen abiertos en el plan |

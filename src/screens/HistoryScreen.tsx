@@ -1,10 +1,15 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, Pressable, Text, View } from 'react-native';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { listSessions } from '@/src/data/db/repositories';
+import { SessionEditModal } from '@/src/components/history/SessionEditModal';
+import { PressableScale } from '@/src/components/ui/PressableScale';
+import { StateMessage } from '@/src/components/ui/StateMessage';
+import { deleteSession, listSessions } from '@/src/data/db/repositories';
 import { formatDuration } from '@/src/domain/defaults';
 import { buildCalendarDays, buildHistoryWeeks, localDateKey, sessionDateKey } from '@/src/domain/history';
 import type { Session } from '@/src/domain/types';
@@ -36,40 +41,92 @@ function sessionSubtitle(session: Session): string {
   return `${day}${calories}${incomplete}`;
 }
 
-function SessionRow({ session, onPress }: { session: Session; onPress: () => void }) {
+function SessionRow({
+  session,
+  onPress,
+  onEdit,
+  onDelete,
+}: {
+  session: Session;
+  onPress: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   const { colors } = useTheme();
+  const swipeable = useRef<SwipeableMethods>(null);
+  const run = (action: () => void) => {
+    swipeable.current?.close();
+    action();
+  };
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${session.routineName}, ${sessionSubtitle(session)}, ${formatDuration(session.totalSec)}`}
-      style={{
-        minHeight: layout.historySessionRowHeight,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: spacing[12],
-        borderTopWidth: stroke.divider,
-        borderTopColor: colors.border,
-      }}
+    <ReanimatedSwipeable
+      ref={swipeable}
+      overshootLeft={false}
+      renderLeftActions={() => (
+        <View style={{ flexDirection: 'row' }}>
+          {(
+            [
+              ['Editar', colors.brand, colors.onBrand, onEdit],
+              ['Eliminar', palette.amber, colors.onAccent, onDelete],
+            ] as const
+          ).map(([label, background, color, action]) => (
+            <Pressable
+              key={label}
+              onPress={() => run(action)}
+              accessibilityRole="button"
+              accessibilityLabel={`${label} ${session.routineName}`}
+              style={{
+                minWidth: layout.historyActionWidth,
+                paddingHorizontal: spacing[8],
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: background,
+              }}
+            >
+              <Text style={[typography.bodyBold, { color }]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
     >
-      <View style={{ flex: 1, gap: spacing[4] }}>
-        <Text numberOfLines={1} style={[fontStyle(fontSize.lg, 600), { color: colors.ink }]}>
-          {session.routineName}
-        </Text>
-        <Text numberOfLines={2} style={[typography.label, { color: colors.inkSoft }]}>
-          {sessionSubtitle(session)}
-        </Text>
-      </View>
-      <View style={{ alignItems: 'flex-end', gap: spacing[4] }}>
-        <Text style={[fontStyle(fontSize.lg, 700), tabular, { color: colors.ink }]}>
-          {formatDuration(session.totalSec)}
-        </Text>
-        <Text style={[typography.label, { color: colors.inkSoft }]}>
-          {session.rating === null ? 'Sin calificar' : `${session.rating} de 5 estrellas`}
-        </Text>
-      </View>
-    </Pressable>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${session.routineName}, ${sessionSubtitle(session)}, ${formatDuration(session.totalSec)}`}
+        accessibilityActions={[
+          { name: 'edit', label: 'Editar' },
+          { name: 'delete', label: 'Eliminar' },
+        ]}
+        onAccessibilityAction={(event) => run(event.nativeEvent.actionName === 'edit' ? onEdit : onDelete)}
+        style={{
+          minHeight: layout.historySessionRowHeight,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: spacing[12],
+          borderTopWidth: stroke.divider,
+          borderTopColor: colors.border,
+          backgroundColor: colors.canvas,
+        }}
+      >
+        <View style={{ flex: 1, gap: spacing[4] }}>
+          <Text numberOfLines={1} style={[fontStyle(fontSize.lg, 600), { color: colors.ink }]}>
+            {session.routineName}
+          </Text>
+          <Text numberOfLines={2} style={[typography.label, { color: colors.inkSoft }]}>
+            {sessionSubtitle(session)}
+          </Text>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: spacing[4] }}>
+          <Text style={[fontStyle(fontSize.lg, 700), tabular, { color: colors.ink }]}>
+            {formatDuration(session.totalSec)}
+          </Text>
+          <Text style={[typography.label, { color: colors.inkSoft }]}>
+            {session.rating === null ? 'Sin calificar' : `${session.rating} de 5 estrellas`}
+          </Text>
+        </View>
+      </Pressable>
+    </ReanimatedSwipeable>
   );
 }
 
@@ -80,9 +137,11 @@ export function HistoryScreen() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
   const [historyView, setHistoryView] = useState<HistoryView>('list');
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState<string | null>(() => localDateKey(new Date()));
+  const [editing, setEditing] = useState<Session | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -105,7 +164,7 @@ export function HistoryScreen() {
       return () => {
         active = false;
       };
-    }, [db]),
+    }, [db, reload]),
   );
 
   const weekSummary = useMemo(() => buildHistoryWeeks(sessions), [sessions]);
@@ -140,22 +199,71 @@ export function HistoryScreen() {
     router.push({ pathname: '/sesion/[id]', params: { id: session.id } });
   };
 
+  const confirmDelete = (session: Session) => {
+    Alert.alert('¿Eliminar sesión?', `Se borrará "${session.routineName}" del historial.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: () => {
+          deleteSession(db, session.id)
+            .then(() => setReload((value) => value + 1))
+            .catch((cause: unknown) => {
+              console.warn('No se pudo eliminar la sesión', cause);
+              Alert.alert('No se pudo eliminar', 'Vuelve a intentarlo.');
+            });
+        },
+      },
+    ]);
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }} edges={['top']}>
-      <ScrollView
+      <FlatList
+        data={error || loading ? [] : visibleSessions}
+        keyExtractor={(session) => session.id}
+        renderItem={({ item }) => (
+          <SessionRow
+            session={item}
+            onPress={() => openSession(item)}
+            onEdit={() => setEditing(item)}
+            onDelete={() => confirmDelete(item)}
+          />
+        )}
         contentContainerStyle={{
           paddingHorizontal: layout.screenPadding,
           paddingTop: spacing[24],
           paddingBottom: spacing[24],
-          gap: spacing[24],
         }}
-      >
+        ListEmptyComponent={
+          error ? (
+            <StateMessage alert message={error} actionLabel="Reintentar" onAction={() => setReload((value) => value + 1)} />
+          ) : loading ? (
+            <StateMessage message="Cargando historial…" />
+          ) : historyView === 'calendar' ? (
+            <StateMessage
+              message={
+                selectedDate
+                  ? 'No hay sesiones en este día.'
+                  : `No hay sesiones en ${monthLabel}. Selecciona un día para consultar.`
+              }
+            />
+          ) : (
+            <StateMessage
+              message="Tus sesiones guardadas aparecerán aquí."
+              actionLabel="Elegir una rutina"
+              onAction={() => router.navigate('/(tabs)')}
+            />
+          )
+        }
+        ListHeaderComponent={
+          <View style={{ gap: spacing[24], paddingBottom: spacing[8] }}>
         <Text accessibilityRole="header" style={[typography.title, { color: colors.ink }]}>
           Historial
         </Text>
 
         <View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: spacing[8] }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: spacing[8] }}>
             <Text accessibilityRole="header" style={[typography.bodyBold, { color: colors.ink }]}>
               Minutos por semana
             </Text>
@@ -165,7 +273,7 @@ export function HistoryScreen() {
           </View>
           <View
             style={{
-              height: layout.weekChartHeight,
+              minHeight: layout.weekChartHeight,
               flexDirection: 'row',
               alignItems: 'flex-end',
               justifyContent: 'space-between',
@@ -174,12 +282,16 @@ export function HistoryScreen() {
             }}
           >
             {weekSummary.weeks.map((week, index) => (
-              <View key={week.label} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
+              <View
+                key={week.label}
+                accessible
+                accessibilityLabel={`${week.label}: ${week.minutes} minutos`}
+                style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}
+              >
                 <Text style={[fontStyle(fontSize.sm, 700), tabular, { color: colors.ink, marginBottom: spacing[6] }]}>
                   {week.minutes}
                 </Text>
                 <View
-                  accessibilityLabel={`${week.label}: ${week.minutes} minutos`}
                   style={{
                     width: '100%',
                     maxWidth: layout.weekBarActive,
@@ -206,7 +318,7 @@ export function HistoryScreen() {
           ] as const).map(([view, label]) => {
             const active = historyView === view;
             return (
-              <Pressable
+              <PressableScale
                 key={view}
                 onPress={() => setHistoryView(view)}
                 accessibilityRole="button"
@@ -223,7 +335,7 @@ export function HistoryScreen() {
                 <Text style={[typography.bodyBold, { color: active ? colors.surface : colors.ink }]}>
                   {label}
                 </Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
@@ -237,9 +349,9 @@ export function HistoryScreen() {
                 accessibilityLabel="Mes anterior"
                 style={{ width: geometry.touchMin, height: geometry.touchMin, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Text style={[fontStyle(fontSize.display, 400), { color: colors.ink }]}>‹</Text>
+                <Text allowFontScaling={false} style={[fontStyle(fontSize.display, 400), { color: colors.ink }]}>‹</Text>
               </Pressable>
-              <Text accessibilityRole="header" style={[typography.bodyBold, { color: colors.ink }]}>
+              <Text accessibilityRole="header" style={[typography.bodyBold, { flexShrink: 1, color: colors.ink }]}>
                 {monthLabel}
               </Text>
               <Pressable
@@ -248,26 +360,23 @@ export function HistoryScreen() {
                 accessibilityLabel="Mes siguiente"
                 style={{ width: geometry.touchMin, height: geometry.touchMin, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Text style={[fontStyle(fontSize.display, 400), { color: colors.ink }]}>›</Text>
+                <Text allowFontScaling={false} style={[fontStyle(fontSize.display, 400), { color: colors.ink }]}>›</Text>
               </Pressable>
             </View>
             <View style={{ flexDirection: 'row' }}>
               {WEEKDAYS.map((day) => (
-                <Text
+                <View
                   key={day}
-                  style={[
-                    typography.captionBold,
-                    { flex: 1, height: layout.historyDayHeight, color: colors.inkSoft, textAlign: 'center', textAlignVertical: 'center' },
-                  ]}
+                  style={{ flex: 1, minHeight: layout.historyDayHeight, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  {day}
-                </Text>
+                  <Text style={[typography.captionBold, { color: colors.inkSoft }]}>{day}</Text>
+                </View>
               ))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {days.map((date, index) => {
                 if (!date) {
-                  return <View key={`empty-${index}`} style={{ width: '14.2857%', height: layout.historyDayHeight }} />;
+                  return <View key={`empty-${index}`} style={{ width: layout.calendarDayWidth, height: layout.historyDayHeight }} />;
                 }
                 const key = localDateKey(date);
                 const count = sessionsByDate.get(key)?.length ?? 0;
@@ -280,7 +389,7 @@ export function HistoryScreen() {
                     accessibilityLabel={`${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}${count ? `, ${count} ${count === 1 ? 'sesión' : 'sesiones'}` : ', sin sesiones'}`}
                     accessibilityState={{ selected }}
                     style={{
-                      width: '14.2857%',
+                      width: layout.calendarDayWidth,
                       height: layout.historyDayHeight,
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -296,7 +405,10 @@ export function HistoryScreen() {
                         backgroundColor: selected ? colors.ink : colors.canvas,
                       }}
                     >
-                      <Text style={[typography.body, { color: selected ? colors.surface : colors.ink }]}>
+                      <Text
+                        maxFontSizeMultiplier={layout.largeTextScale}
+                        style={[typography.body, { color: selected ? colors.surface : colors.ink }]}
+                      >
                         {date.getDate()}
                       </Text>
                       {count > 0 && (
@@ -330,31 +442,22 @@ export function HistoryScreen() {
           </View>
         )}
 
-        <View>
-          <Text accessibilityRole="header" style={[typography.bodyBold, { color: colors.ink, marginBottom: spacing[8] }]}>
-            {historyView === 'calendar' ? 'Sesiones del día' : 'Sesiones'}
-          </Text>
-          {error ? (
-            <Text accessibilityRole="alert" style={[typography.body, { color: colors.ink }]}>
-              {error}
+            <Text accessibilityRole="header" style={[typography.bodyBold, { color: colors.ink }]}>
+              {historyView === 'calendar' ? 'Sesiones del día' : 'Sesiones'}
             </Text>
-          ) : loading ? (
-            <Text style={[typography.body, { color: colors.inkSoft }]}>Cargando historial…</Text>
-          ) : visibleSessions.length > 0 ? (
-            visibleSessions.map((session) => (
-              <SessionRow key={session.id} session={session} onPress={() => openSession(session)} />
-            ))
-          ) : (
-            <Text style={[typography.body, { color: colors.inkSoft, paddingVertical: spacing[12] }]}>
-              {historyView === 'calendar'
-                ? selectedDate
-                  ? 'No hay sesiones en este día.'
-                  : `No hay sesiones en ${monthLabel}. Selecciona un día para consultar.`
-                : 'Tus sesiones guardadas aparecerán aquí.'}
-            </Text>
-          )}
-        </View>
-      </ScrollView>
+          </View>
+        }
+      />
+      {editing && (
+        <SessionEditModal
+          session={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            setReload((value) => value + 1);
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }

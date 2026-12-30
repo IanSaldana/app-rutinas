@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PressableScale } from '@/src/components/ui/PressableScale';
 import { getProfile, updateProfile } from '@/src/data/db/repositories';
 import { formatWeightInput, parseWeightKg } from '@/src/domain/perfil';
 import type { AlertConfig, AlertEvent, Profile } from '@/src/domain/types';
@@ -45,7 +46,7 @@ const WEEKLY_GOALS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 export function SettingsScreen() {
   const db = useSQLiteContext();
-  const { colors } = useTheme();
+  const { colors, mode, setMode } = useTheme();
   const [alerts, setAlerts] = useState<AlertConfig | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [weight, setWeight] = useState('');
@@ -127,6 +128,9 @@ export function SettingsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }} edges={['top']}>
       <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: layout.screenPadding,
           paddingTop: spacing[24],
@@ -189,6 +193,44 @@ export function SettingsScreen() {
           ))}
         <View style={{ gap: spacing[8] }}>
           <Text accessibilityRole="header" style={[typography.bodyBold, { color: colors.ink }]}>
+            Apariencia
+          </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              padding: spacing[4],
+              borderRadius: radii.pill,
+              backgroundColor: colors.surface,
+            }}
+          >
+            {([['light', 'Claro'], ['dark', 'Oscuro']] as const).map(([value, label]) => {
+              const active = mode === value;
+              return (
+                <PressableScale
+                  key={value}
+                  onPress={() => setMode(value)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Tema ${label.toLowerCase()}`}
+                  accessibilityState={{ selected: active }}
+                  style={{
+                    flex: 1,
+                    minHeight: geometry.touchMin,
+                    borderRadius: radii.pill,
+                    backgroundColor: active ? colors.ink : colors.surface,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={[typography.bodyBold, { color: active ? colors.surface : colors.ink }]}>
+                    {label}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
+        </View>
+        <View style={{ gap: spacing[8] }}>
+          <Text accessibilityRole="header" style={[typography.bodyBold, { color: colors.ink }]}>
             Tus datos
           </Text>
           <View
@@ -216,7 +258,7 @@ export function SettingsScreen() {
                   setProfileSaved(false);
                 }}
                 placeholder="Sin registrar"
-                placeholderTextColor={colors.inkMuted}
+                placeholderTextColor={colors.inkSoft}
                 keyboardType="decimal-pad"
                 accessibilityLabel="Peso corporal"
                 style={[
@@ -260,7 +302,7 @@ export function SettingsScreen() {
             </Text>
             <View style={{ gap: spacing[8] }}>
               <Text style={[typography.body, { color: colors.ink }]}>Objetivo semanal</Text>
-              <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+              <View style={{ flexDirection: 'row', gap: spacing[2], marginHorizontal: -spacing[8] }}>
                 {WEEKLY_GOALS.map((goal) => {
                   const active = weeklyGoal === goal;
                   return (
@@ -307,7 +349,7 @@ export function SettingsScreen() {
               style={{
                 minHeight: geometry.touchMin,
                 justifyContent: 'center',
-                opacity: savingProfile || !profile ? layout.modalOverlayOpacity + 0.5 : 1,
+                opacity: savingProfile || !profile ? layout.disabledOpacity : 1,
               }}
             >
               <Text style={[typography.bodyBold, { color: colors.ink }]}>

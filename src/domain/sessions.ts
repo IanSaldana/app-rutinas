@@ -64,6 +64,26 @@ export function parseRoutineSnapshot(json: string): RoutineSnapshot | null {
   }
 }
 
+export function plannedExerciseCount(session: Session): number {
+  const snapshot = parseRoutineSnapshot(session.routineSnapshotJson);
+  if (!snapshot) return session.completedCount + session.skippedCount;
+  return new Set(snapshot.items.map((item) => item.exercise.id)).size;
+}
+
+export function correctSession(
+  session: Session,
+  completed: number,
+  incomplete: boolean,
+): Pick<Session, 'completedCount' | 'skippedCount' | 'incomplete'> {
+  const planned = plannedExerciseCount(session);
+  const completedCount = Math.min(planned, Math.max(0, Math.round(completed)));
+  return {
+    completedCount,
+    skippedCount: Math.min(session.skippedCount, planned - completedCount),
+    incomplete,
+  };
+}
+
 export function createSessionFromPlayer(
   state: PlayerState,
   routine: RoutineWithItems,

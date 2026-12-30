@@ -13,7 +13,6 @@ import type {
   RoutineDraft,
   RoutineItem,
   RoutineWithItems,
-  SeedStats,
   Session,
   SessionCheckpoint,
 } from '@/src/domain/types';
@@ -307,6 +306,49 @@ export async function insertExercise(
   return { ...exercise, createdAt: now, updatedAt: now };
 }
 
+export async function updateExercise(
+  db: SQLiteDatabase,
+  exercise: Omit<Exercise, 'createdAt' | 'updatedAt' | 'isCustom' | 'favorite'>,
+): Promise<void> {
+  await db.runAsync(
+    `UPDATE exercises
+     SET name = ?, muscle_group = ?, equipment = ?, difficulty = ?, met = ?, unilateral = ?,
+         instructions = ?, illustration_key = ?, image_uri = ?, updated_at = ?
+     WHERE id = ? AND is_custom = 1`,
+    [
+      exercise.name,
+      exercise.muscleGroup,
+      exercise.equipment,
+      exercise.difficulty,
+      exercise.met,
+      exercise.unilateral ? 1 : 0,
+      exercise.instructions,
+      exercise.illustrationKey,
+      exercise.imageUri,
+      new Date().toISOString(),
+      exercise.id,
+    ],
+  );
+}
+
+export async function listRoutineNamesUsingExercise(
+  db: SQLiteDatabase,
+  exerciseId: string,
+): Promise<string[]> {
+  const rows = await db.getAllAsync<{ name: string }>(
+    `SELECT DISTINCT routines.name AS name
+     FROM routine_items JOIN routines ON routines.id = routine_items.routine_id
+     WHERE routine_items.exercise_id = ?`,
+    [exerciseId],
+  );
+  const drafts = await db.getFirstAsync<{ total: number }>(
+    'SELECT COUNT(*) AS total FROM routine_drafts WHERE instr(draft_json, ?) > 0',
+    [`"exerciseId":${JSON.stringify(exerciseId)}`],
+  );
+  const names = rows.map((row) => row.name);
+  return drafts?.total ? [...names, 'un borrador sin guardar'] : names;
+}
+
 export async function deleteExercise(db: SQLiteDatabase, id: string): Promise<void> {
   await db.runAsync('DELETE FROM exercises WHERE id = ? AND is_custom = 1', [id]);
 }
@@ -327,6 +369,25 @@ export async function listRoutineItems(
     [routineId],
   );
   return rows.map(toRoutineItem);
+}
+
+export async function listRoutinesWithItems(db: SQLiteDatabase): Promise<RoutineWithItems[]> {
+  const [routines, rows] = await Promise.all([
+    listRoutines(db),
+    db.getAllAsync<RoutineItemRow>('SELECT * FROM routine_items ORDER BY routine_id, position ASC'),
+  ]);
+  const byRoutine = new Map<string, RoutineItem[]>();
+  for (const item of rows.map(toRoutineItem)) {
+    const group = byRoutine.get(item.routineId);
+    if (group) group.push(item);
+    else byRoutine.set(item.routineId, [item]);
+  }
+  return routines.map((routine) => ({ ...routine, items: byRoutine.get(routine.id) ?? [] }));
+}
+
+export async function listCheckpointRoutineIds(db: SQLiteDatabase): Promise<Set<string>> {
+  const rows = await db.getAllAsync<{ routine_id: string }>('SELECT routine_id FROM session_checkpoints');
+  return new Set(rows.map((row) => row.routine_id));
 }
 
 export async function getRoutineWithItems(
@@ -463,6 +524,30 @@ export async function updateSessionFeedback(
   ]);
 }
 
+export async function updateSessionDetails(
+  db: SQLiteDatabase,
+  id: string,
+  changes: Pick<Session, 'completedCount' | 'skippedCount' | 'incomplete' | 'rating' | 'note'>,
+): Promise<void> {
+  await db.runAsync(
+    `UPDATE sessions
+        SET completed_count = ?, skipped_count = ?, incomplete = ?, rating = ?, note = ?
+      WHERE id = ?`,
+    [
+      changes.completedCount,
+      changes.skippedCount,
+      changes.incomplete ? 1 : 0,
+      changes.rating,
+      changes.note,
+      id,
+    ],
+  );
+}
+
+export async function deleteSession(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM sessions WHERE id = ?', [id]);
+}
+
 export async function getCheckpoint(
   db: SQLiteDatabase,
   routineId: string,
@@ -524,28 +609,4 @@ export async function saveDraft(db: SQLiteDatabase, draft: RoutineDraft): Promis
 
 export async function clearDraft(db: SQLiteDatabase, routineId: string): Promise<void> {
   await db.runAsync('DELETE FROM routine_drafts WHERE routine_id = ?', [routineId]);
-}
-
-export async function getSeedStats(db: SQLiteDatabase): Promise<SeedStats> {
-  const counts = await db.getFirstAsync<{
-    exercises: number;
-    routines: number;
-    routineItems: number;
-  }>(
-    `SELECT
-      (SELECT COUNT(*) FROM exercises) AS exercises,
-      (SELECT COUNT(*) FROM routines) AS routines,
-      (SELECT COUNT(*) FROM routine_items) AS routineItems`,
-  );
-  const profile = await getProfile(db);
-  return {
-    exercises: counts?.exercises ?? 0,
-    routines: counts?.routines ?? 0,
-    routineItems: counts?.routineItems ?? 0,
-    profile: {
-      weightKg: profile.weightKg,
-      weeklyGoal: profile.weeklyGoal,
-      unit: profile.unit,
-    },
-  };
 }

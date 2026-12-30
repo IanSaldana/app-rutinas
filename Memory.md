@@ -38,6 +38,7 @@
 - **Fase 3 (Reproductor) completa y aprobada en iPhone**: motor en `src/domain/player/`, UI en `src/screens/player/`, avisos en `src/services/`.
 - **Fase 4 completa y aprobada en iPhone**: resumen con estimación MET, feedback, snapshot inmutable, sesiones incompletas, Historial lista/calendario/detalle y edición de peso/objetivo en Ajustes. `tsc`, suite unitaria y exportación iOS pasan.
 - Diferido a compilación propia: pausa ante llamada. Sin medición registrada: 30 min sin desfase y bloqueo de 2 min.
-- Siguiente: Fase 5 (Importar y exportar); no iniciar hasta aprobación explícita.
+- Fases 5 (Importar y exportar) y 7 (Música) aplazadas por el usuario.
+- **Fase 6 (Pulido) probada y aprobada en iPhone**; pendientes las verificaciones y mediciones detalladas en `docs/PLAN.md`.
 - Pendiente menor: menú de acciones en Android (Alert solo muestra 3 botones). Fase 5 conecta el botón "Importar".
 - Migración SQL como string TS (`001_initial.ts`) para compatibilidad con Metro sin configuración de artefactos `.sql`.

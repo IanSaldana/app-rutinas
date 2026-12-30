@@ -1,20 +1,23 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Alert, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExerciseVisual } from '@/src/components/ui/ExerciseVisual';
 import { MoreIcon, PlayIcon, PlusIcon, SearchIcon } from '@/src/components/ui/Icons';
 import { IllustrationSilhouette } from '@/src/components/ui/IllustrationSilhouette';
+import { PressableScale } from '@/src/components/ui/PressableScale';
+import { StateMessage } from '@/src/components/ui/StateMessage';
 import { restoreExampleRoutines } from '@/src/data/db/client';
 import {
   deleteRoutine,
   getCheckpoint,
   getProfile,
+  listCheckpointRoutineIds,
   listExercises,
-  listRoutineItems,
-  listRoutines,
+  listRoutinesWithItems,
   listSessions,
   upsertCheckpoint,
   upsertRoutine,
@@ -41,6 +44,7 @@ import {
   fontSize,
   geometry,
   layout,
+  motion,
   radii,
   spacing,
   stroke,
@@ -79,34 +83,37 @@ export function HomeScreen() {
   const [routines, setRoutines] = useState<RoutineWithItems[] | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [interrupted, setInterrupted] = useState<RoutineWithItems | null>(null);
+  const [interrupted, setInterrupted] = useState<RoutineWithItems[]>([]);
   const [undo, setUndo] = useState<UndoEntry | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { fontScale } = useWindowDimensions();
 
   const load = useCallback(async () => {
-    const [routineRows, sessionRows, currentProfile] = await Promise.all([
-      listRoutines(db),
-      listSessions(db),
-      getProfile(db),
-    ]);
-    const withItems = await Promise.all(
-      routineRows.map(async (routine) => ({
-        ...routine,
-        items: await listRoutineItems(db, routine.id),
-      })),
-    );
-    let active: RoutineWithItems | null = null;
-    for (const routine of withItems) {
-      if (await getCheckpoint(db, routine.id)) {
-        active = routine;
-        break;
-      }
+    try {
+      const [routineRows, sessionRows, currentProfile, activeIds] = await Promise.all([
+        listRoutinesWithItems(db),
+        listSessions(db),
+        getProfile(db),
+        listCheckpointRoutineIds(db),
+      ]);
+      setRoutines(routineRows);
+      setSessions(sessionRows);
+      setProfile(currentProfile);
+      setInterrupted(routineRows.filter((routine) => activeIds.has(routine.id)));
+      setLoadFailed(false);
+    } catch (error) {
+      console.warn('No se pudieron cargar las rutinas', error);
+      setLoadFailed(true);
     }
-    setRoutines(withItems);
-    setSessions(sessionRows);
-    setProfile(currentProfile);
-    setInterrupted(active);
   }, [db]);
+
+  const run = (action: () => Promise<unknown>, failure: string) => {
+    action().catch((error) => {
+      console.warn(failure, error);
+      Alert.alert(failure, 'Vuelve a intentarlo.');
+    });
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -160,7 +167,12 @@ export function HomeScreen() {
     await deleteRoutine(db, routine.id);
     setUndo({ routine, checkpoint });
     if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoTimer.current = setTimeout(() => setUndo(null), layout.undoDurationMs);
+    const screenReader = await AccessibilityInfo.isScreenReaderEnabled();
+    undoTimer.current = setTimeout(
+      () => setUndo(null),
+      screenReader ? layout.undoDurationScreenReaderMs : layout.undoDurationMs,
+    );
+    AccessibilityInfo.announceForAccessibility(`${routine.name} eliminada. Puedes deshacer.`);
     await load();
   };
 
@@ -183,13 +195,13 @@ export function HomeScreen() {
     if (!routine) return;
     Alert.alert(routine.name, undefined, [
       { text: 'Editar', onPress: () => edit(id) },
-      { text: 'Duplicar', onPress: () => void duplicate(routine) },
+      { text: 'Duplicar', onPress: () => run(() => duplicate(routine), 'No se pudo duplicar') },
       {
         text: routine.favorite ? 'Quitar favorita' : 'Marcar favorita',
-        onPress: () => void toggleFavorite(routine),
+        onPress: () => run(() => toggleFavorite(routine), 'No se pudo cambiar la favorita'),
       },
-      { text: 'Exportar', onPress: () => void exportRoutine(routine) },
-      { text: 'Eliminar', style: 'destructive', onPress: () => void remove(routine) },
+      { text: 'Exportar', onPress: () => run(() => exportRoutine(routine), 'No se pudo exportar') },
+      { text: 'Eliminar', style: 'destructive', onPress: () => run(() => remove(routine), 'No se pudo eliminar') },
       { text: 'Cancelar', style: 'cancel' },
     ]);
   };
@@ -209,7 +221,7 @@ export function HomeScreen() {
           <Text style={[typography.title, { color: colors.ink, flexShrink: 1 }]} accessibilityRole="header">
             Tus rutinas
           </Text>
-          <Pressable
+          <PressableScale
             onPress={() => router.push('/editor')}
             accessibilityRole="button"
             accessibilityLabel="Crear rutina"
@@ -223,12 +235,22 @@ export function HomeScreen() {
             }}
           >
             <PlusIcon color={colors.surface} />
-          </Pressable>
+          </PressableScale>
         </View>
 
-        {interrupted && (
-          <Pressable
-            onPress={() => router.push({ pathname: '/preparacion', params: { id: interrupted.id } })}
+        {loadFailed && (
+          <StateMessage
+            alert
+            message="No se pudieron cargar tus rutinas."
+            actionLabel="Reintentar"
+            onAction={() => void load()}
+          />
+        )}
+
+        {interrupted.map((routine) => (
+          <PressableScale
+            key={routine.id}
+            onPress={() => start(routine.id)}
             accessibilityRole="button"
             style={{
               backgroundColor: colors.amberSoft,
@@ -241,14 +263,14 @@ export function HomeScreen() {
             }}
           >
             <View style={{ flex: 1 }}>
-              <Text style={[fontStyle(fontSize.base, 700), { color: palette.ink }]}>Continuar rutina</Text>
-              <Text style={[fontStyle(fontSize.sm), { color: palette.navyMuted, marginTop: spacing[2] }]}>
-                {interrupted.name}
+              <Text style={[fontStyle(fontSize.base, 700), { color: colors.onAccent }]}>Continuar rutina</Text>
+              <Text style={[fontStyle(fontSize.sm), { color: colors.onAccentMuted, marginTop: spacing[2] }]}>
+                {routine.name}
               </Text>
             </View>
-            <PlayIcon color={palette.ink} />
-          </Pressable>
-        )}
+            <PlayIcon color={colors.onAccent} />
+          </PressableScale>
+        ))}
 
         <View
           style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing[20] }}
@@ -283,9 +305,10 @@ export function HomeScreen() {
         </View>
 
         {featured && (
-          <View
+          <Animated.View
+            entering={FadeInDown.duration(motion.phase)}
             style={{
-              backgroundColor: palette.ink,
+              backgroundColor: colors.brand,
               borderRadius: radii.button,
               minHeight: layout.featuredHeight,
               padding: spacing[22],
@@ -298,50 +321,54 @@ export function HomeScreen() {
               <IllustrationSilhouette
                 illustrationKey={featured.routine.iconKey}
                 size={layout.featuredIllustration}
-                color={palette.surface}
+                color={colors.onBrand}
               />
             </View>
-            <Pressable
+            <PressableScale
               onPress={() => edit(featured.routine.id)}
               accessibilityRole="button"
               accessibilityHint="Abre el editor"
-              style={{ width: layout.featuredTitleWidth }}
+              style={{ width: fontScale > layout.largeTextScale ? '100%' : layout.featuredTitleWidth }}
             >
               <Text
-                style={[typography.cardTitle, { lineHeight: layout.featuredTitleLineHeight, color: palette.surface }]}
-                numberOfLines={2}
+                style={[typography.cardTitle, { lineHeight: layout.featuredTitleLineHeight, color: colors.onBrand }]}
+                numberOfLines={3}
               >
                 {featured.routine.name}
               </Text>
               <Text
                 style={[
                   fontStyle(fontSize.md, 400, 100, { lineHeight: layout.featuredSubtitleLineHeight }),
-                  { color: palette.steel, marginTop: spacing[10] },
+                  { color: colors.onBrandMuted, marginTop: spacing[10] },
                 ]}
               >
                 {formatMinutes(featured.durationSec)}, {featured.itemCount} ejercicios
                 {routineDetails(featured) ? `\n${routineDetails(featured)}` : ''}
               </Text>
-            </Pressable>
+            </PressableScale>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Pressable
-                onPress={() => start(featured.routine.id)}
-                accessibilityRole="button"
-                accessibilityLabel={`Iniciar ${featured.routine.name}`}
-                style={{
-                  minHeight: layout.featuredCtaHeight,
-                  paddingHorizontal: layout.featuredCtaPadding,
-                  borderRadius: radii.buttonSm,
-                  backgroundColor: palette.amber,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: spacing[10],
-                }}
-              >
-                <PlayIcon color={palette.ink} />
-                <Text style={[fontStyle(fontSize.lg, 700), { color: palette.ink }]}>Iniciar</Text>
-              </Pressable>
-              <Pressable
+              <Link href={{ pathname: '/preparacion', params: { id: featured.routine.id } }} asChild>
+                <PressableScale accessibilityRole="button" accessibilityLabel={`Iniciar ${featured.routine.name}`}>
+                  <Link.AppleZoom>
+                    <View
+                      collapsable={false}
+                      style={{
+                        minHeight: layout.featuredCtaHeight,
+                        paddingHorizontal: layout.featuredCtaPadding,
+                        borderRadius: radii.buttonSm,
+                        backgroundColor: palette.amber,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: spacing[10],
+                      }}
+                    >
+                      <PlayIcon color={colors.onAccent} />
+                      <Text style={[fontStyle(fontSize.lg, 700), { color: colors.onAccent }]}>Iniciar</Text>
+                    </View>
+                  </Link.AppleZoom>
+                </PressableScale>
+              </Link>
+              <PressableScale
                 onPress={() => openActions(featured.routine.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`Más opciones de ${featured.routine.name}`}
@@ -355,9 +382,9 @@ export function HomeScreen() {
                 }}
               >
                 <MoreIcon color={palette.surface} />
-              </Pressable>
+              </PressableScale>
             </View>
-          </View>
+          </Animated.View>
         )}
 
         {hasAny && (
@@ -373,12 +400,12 @@ export function HomeScreen() {
                 gap: spacing[10],
               }}
             >
-              <SearchIcon color={colors.inkMuted} />
+              <SearchIcon color={colors.inkSoft} />
               <TextInput
                 value={homeQuery}
                 onChangeText={setHomeQuery}
                 placeholder="Buscar rutina"
-                placeholderTextColor={colors.inkMuted}
+                placeholderTextColor={colors.inkSoft}
                 accessibilityLabel="Buscar rutina"
                 style={[fontStyle(fontSize.base), { flex: 1, color: colors.ink }]}
               />
@@ -387,7 +414,7 @@ export function HomeScreen() {
               {SORT_OPTIONS.map((option) => {
                 const active = homeSort === option.key;
                 return (
-                  <Pressable
+                  <PressableScale
                     key={option.key}
                     onPress={() => setHomeSort(option.key)}
                     accessibilityRole="button"
@@ -404,7 +431,7 @@ export function HomeScreen() {
                     <Text style={[fontStyle(fontSize.sm, 600), { color: active ? colors.surface : colors.ink }]}>
                       {option.label}
                     </Text>
-                  </Pressable>
+                  </PressableScale>
                 );
               })}
             </View>
@@ -413,12 +440,14 @@ export function HomeScreen() {
 
         {list.length > 0 && (
           <View>
-            {list.map((summary) => {
+            {list.map((summary, index) => {
               const routine = summary.routine;
               const details = routineDetails(summary);
               return (
-                <View
+                <Animated.View
                   key={routine.id}
+                  entering={FadeInDown.duration(motion.phase).delay(Math.min(index, 6) * motion.listStagger)}
+                  layout={LinearTransition.duration(motion.phase)}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -435,7 +464,7 @@ export function HomeScreen() {
                     size={layout.rowThumbnail}
                     radius="field"
                   />
-                  <Pressable
+                  <PressableScale
                     onPress={() => edit(routine.id)}
                     accessibilityRole="button"
                     accessibilityHint="Abre el editor"
@@ -452,9 +481,9 @@ export function HomeScreen() {
                         {details}
                       </Text>
                     ) : null}
-                  </Pressable>
+                  </PressableScale>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Pressable
+                    <PressableScale
                       onPress={() => openActions(routine.id)}
                       accessibilityRole="button"
                       accessibilityLabel={`Más opciones de ${routine.name}`}
@@ -466,24 +495,28 @@ export function HomeScreen() {
                       }}
                     >
                       <MoreIcon color={colors.inkSoft} />
-                    </Pressable>
-                    <Pressable
-                      onPress={() => start(routine.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Iniciar ${routine.name}`}
-                      style={{
-                        width: layout.addButton,
-                        height: layout.addButton,
-                        borderRadius: layout.addButton / 2,
-                        backgroundColor: colors.surface,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <PlayIcon color={colors.ink} />
-                    </Pressable>
+                    </PressableScale>
+                    <Link href={{ pathname: '/preparacion', params: { id: routine.id } }} asChild>
+                      <PressableScale accessibilityRole="button" accessibilityLabel={`Iniciar ${routine.name}`}>
+                        <Link.AppleZoom>
+                          <View
+                            collapsable={false}
+                            style={{
+                              width: layout.addButton,
+                              height: layout.addButton,
+                              borderRadius: layout.addButton / 2,
+                              backgroundColor: colors.surface,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <PlayIcon color={colors.ink} />
+                          </View>
+                        </Link.AppleZoom>
+                      </PressableScale>
+                    </Link>
                   </View>
-                </View>
+                </Animated.View>
               );
             })}
           </View>
@@ -497,8 +530,8 @@ export function HomeScreen() {
             >
               Todavía no tienes rutinas. Puedes crear la tuya o probar las rutinas de ejemplo.
             </Text>
-            <Pressable
-              onPress={() => void restoreExamples()}
+            <PressableScale
+              onPress={() => run(restoreExamples, 'No se pudieron restaurar las rutinas')}
               accessibilityRole="button"
               style={{
                 minHeight: geometry.buttonHeight,
@@ -509,7 +542,7 @@ export function HomeScreen() {
               }}
             >
               <Text style={[typography.cta, { color: colors.surface }]}>Usar rutinas de ejemplo</Text>
-            </Pressable>
+            </PressableScale>
           </View>
         )}
 
@@ -521,7 +554,9 @@ export function HomeScreen() {
       </ScrollView>
 
       {undo && (
-        <View
+        <Animated.View
+          entering={FadeInDown.duration(motion.normal)}
+          exiting={FadeOutDown.duration(motion.normal)}
           accessibilityLiveRegion="polite"
           style={{
             position: 'absolute',
@@ -541,14 +576,14 @@ export function HomeScreen() {
           <Text style={[fontStyle(fontSize.sm), { flex: 1, color: palette.surface }]} numberOfLines={2}>
             «{undo.routine.name}» eliminada
           </Text>
-          <Pressable
-            onPress={() => void undoDelete()}
+          <PressableScale
+            onPress={() => run(undoDelete, 'No se pudo deshacer')}
             accessibilityRole="button"
             style={{ minHeight: geometry.touchMin, justifyContent: 'center' }}
           >
             <Text style={[fontStyle(fontSize.base, 700), { color: palette.amber }]}>Deshacer</Text>
-          </Pressable>
-        </View>
+          </PressableScale>
+        </Animated.View>
       )}
     </SafeAreaView>
   );

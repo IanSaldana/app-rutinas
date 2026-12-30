@@ -2,7 +2,6 @@ import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { ILLUSTRATIONS } from '@/src/data/seed/illustrations';
-import { useTheme } from '@/src/theme/ThemeProvider';
 import { colors, radii, stroke } from '@/src/theme/tokens';
 import type { AppColor } from '@/src/theme/tokens';
 import type { IllustrationKey } from '@/src/domain/types';
@@ -20,9 +19,8 @@ export function ExerciseIllustration({
   radius?: keyof typeof radii;
   strokeWidth?: number;
 }) {
-  const { colors: themeColors } = useTheme();
   const spec = ILLUSTRATIONS[illustrationKey];
-  const background = themeColors[backgroundKey ?? spec.background];
+  const background = colors[backgroundKey ?? spec.background];
 
   return (
     <View

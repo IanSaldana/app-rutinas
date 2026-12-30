@@ -1,9 +1,17 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { Gesture, GestureDetector, ScrollView } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExerciseVisual } from '@/src/components/ui/ExerciseVisual';
@@ -46,6 +54,7 @@ import {
   fontSize,
   geometry,
   layout,
+  motion,
   radii,
   spacing,
   stroke,
@@ -64,6 +73,9 @@ const ICON_KEYS: IllustrationKey[] = [
 const CATEGORY_OPTIONS = [null, ...MUSCLE_GROUPS];
 
 type Limits = { min: number; max: number; step: number };
+
+type DragState = { from: number; to: number; height: number };
+const NO_DRAG: DragState = { from: -1, to: -1, height: 0 };
 
 function stepTo(current: number, direction: number, limits: Limits): number {
   return stepValue(current, direction * limits.step, limits.min, limits.max);
@@ -98,6 +110,7 @@ export function EditorScreen() {
   const baseline = useRef('');
   const tracking = useRef(false);
   const scrollGesture = Gesture.Native();
+  const drag = useSharedValue<DragState>(NO_DRAG);
 
   useFocusEffect(
     useCallback(() => {
@@ -139,7 +152,12 @@ export function EditorScreen() {
       tracking.current = true;
       setEditor(next);
       setReady(true);
-    })();
+    })().catch((error) => {
+      console.warn('No se pudo abrir el editor', error);
+      if (active) {
+        Alert.alert('No se pudo abrir la rutina', undefined, [{ text: 'Aceptar', onPress: () => router.back() }]);
+      }
+    });
     return () => {
       active = false;
       void persistDraft();
@@ -155,9 +173,19 @@ export function EditorScreen() {
   }, [editor, persistDraft, ready]);
 
   const cancel = async () => {
-    tracking.current = false;
-    await clearDraft(db, draftKey);
-    router.back();
+    const discard = async () => {
+      tracking.current = false;
+      await clearDraft(db, draftKey);
+      router.back();
+    };
+    if (!editor || JSON.stringify(editor) === baseline.current) {
+      await discard();
+      return;
+    }
+    Alert.alert('¿Descartar los cambios?', 'Los cambios de esta rutina no se guardarán.', [
+      { text: 'Seguir editando', style: 'cancel' },
+      { text: 'Descartar', style: 'destructive', onPress: () => void discard() },
+    ]);
   };
 
   const save = async () => {
@@ -240,6 +268,8 @@ export function EditorScreen() {
         style={{ flex: 1 }}
         scrollEnabled={!dragging}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
           paddingHorizontal: layout.screenPadding,
           paddingTop: spacing[8],
@@ -255,7 +285,7 @@ export function EditorScreen() {
                 value={editor.name}
                 onChangeText={(name) => patchEditor({ name })}
                 placeholder="Ej. Cuerpo completo"
-                placeholderTextColor={colors.inkMuted}
+                placeholderTextColor={colors.inkSoft}
                 accessibilityLabel="Nombre de la rutina"
                 style={[
                   fontStyle(layout.editorNameFontSize, 700),
@@ -439,6 +469,7 @@ export function EditorScreen() {
                   onPatch={(patch) => useUiStore.getState().patchEditorItem(item.key, patch)}
                   onDuplicate={() => useUiStore.getState().duplicateEditorItem(item.key)}
                   onRemove={() => useUiStore.getState().removeEditorItem(item.key)}
+                  drag={drag}
                 />
               ))}
 
@@ -465,19 +496,20 @@ export function EditorScreen() {
       </ScrollView>
       </GestureDetector>
 
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: palette.ink }}>
+      <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.brand }}>
         <View
           accessible
           style={{
             paddingHorizontal: layout.screenPadding,
             paddingVertical: spacing[14],
             flexDirection: 'row',
+            flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <Text style={[fontStyle(fontSize.base), { color: palette.steel }]}>Duración total</Text>
-          <Text style={[fontStyle(fontSize.stat, 700), tabular, { color: palette.surface }]}>
+          <Text style={[fontStyle(fontSize.base), { color: colors.onBrandMuted }]}>Duración total</Text>
+          <Text style={[fontStyle(fontSize.stat, 700), tabular, { color: colors.onBrand }]}>
             {formatDuration(durationSec)}
           </Text>
         </View>
@@ -502,7 +534,9 @@ function EditorItemRow({
   onPatch,
   onDuplicate,
   onRemove,
+  drag,
 }: {
+  drag: SharedValue<DragState>;
   scrollGesture: ReturnType<typeof Gesture.Native>;
   item: EditorItem;
   index: number;
@@ -519,7 +553,7 @@ function EditorItemRow({
   onDuplicate: () => void;
   onRemove: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, reducedMotion } = useTheme();
   const dragY = useSharedValue(0);
   const lifted = useSharedValue(0);
   const swipeX = useSharedValue(0);
@@ -531,7 +565,22 @@ function EditorItemRow({
 
   const moveTo = (translationY: number) => {
     const target = dragTargetIndex(index, translationY, rowHeight, count);
-    if (target !== index) onMove(index, target);
+    if (target !== index) {
+      onMove(index, target);
+      AccessibilityInfo.announceForAccessibility(`${name}, posición ${target + 1} de ${count}`);
+    }
+  };
+
+  const hover = (translationY: number) => {
+    const to = dragTargetIndex(index, translationY, rowHeight, count);
+    if (to === drag.value.to && drag.value.from === index) return;
+    if (drag.value.from === index) void Haptics.selectionAsync();
+    drag.value = { from: index, to, height: rowHeight };
+  };
+
+  const drop = (translationY: number) => {
+    drag.value = NO_DRAG;
+    moveTo(translationY);
   };
 
   const closeSwipe = () => {
@@ -544,16 +593,19 @@ function EditorItemRow({
     .onStart(() => {
       lifted.value = 1;
       runOnJS(onDragStart)();
+      runOnJS(hover)(0);
     })
     .onUpdate((event) => {
       dragY.value = event.translationY;
+      runOnJS(hover)(event.translationY);
     })
     .onEnd((event) => {
-      runOnJS(moveTo)(event.translationY);
+      runOnJS(drop)(event.translationY);
     })
     .onFinalize(() => {
       lifted.value = 0;
       dragY.value = 0;
+      drag.value = NO_DRAG;
       runOnJS(onDragEnd)();
     });
 
@@ -572,10 +624,25 @@ function EditorItemRow({
       runOnJS(setRevealed)(shouldReveal);
     });
 
-  const dragStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: dragY.value }],
-    zIndex: lifted.value,
-  }));
+  const dragStyle = useAnimatedStyle(() => {
+    const { from, to, height } = drag.value;
+    if (from === index) {
+      return {
+        zIndex: 1,
+        transform: [{ translateY: dragY.value }, { scale: reducedMotion ? 1 : layout.liftedScale }],
+      };
+    }
+    let shift = 0;
+    if (from >= 0 && index > from && index <= to) shift = -height;
+    if (from >= 0 && index < from && index >= to) shift = height;
+    return {
+      zIndex: lifted.value,
+      transform: [
+        { translateY: from < 0 || reducedMotion ? shift : withTiming(shift, { duration: motion.fast }) },
+        { scale: 1 },
+      ],
+    };
+  });
   const swipeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: swipeX.value }] }));
 
   return (
@@ -608,7 +675,7 @@ function EditorItemRow({
               accessibilityLabel={`Duplicar ${name}`}
               style={{ flex: 1, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={[fontStyle(fontSize.xs, 700), { color: colors.ink }]}>Duplicar</Text>
+              <Text style={[fontStyle(fontSize.xs, 700), { color: colors.onAccent }]}>Duplicar</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -619,7 +686,7 @@ function EditorItemRow({
               accessibilityLabel={`Quitar ${name}`}
               style={{ flex: 1, backgroundColor: colors.amber, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={[fontStyle(fontSize.xs, 700), { color: colors.ink }]}>Quitar</Text>
+              <Text style={[fontStyle(fontSize.xs, 700), { color: colors.onAccent }]}>Quitar</Text>
             </Pressable>
           </View>
           <GestureDetector gesture={swipeGesture}>
@@ -655,7 +722,7 @@ function EditorItemRow({
                     justifyContent: 'center',
                   }}
                 >
-                  <DragIcon color={colors.inkMuted} />
+                  <DragIcon color={colors.inkSoft} />
                 </View>
               </GestureDetector>
               <ExerciseVisual

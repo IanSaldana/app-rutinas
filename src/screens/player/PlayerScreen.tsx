@@ -13,13 +13,15 @@ import {
   View,
 } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInRight, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CountdownOverlay, FinishedOverlay } from '@/src/components/player/PlayerOverlays';
 import { TimerRing } from '@/src/components/player/TimerRing';
 import { CloseIcon, NextIcon, PauseResumeIcon, PreviousIcon } from '@/src/components/ui/Icons';
 import { IllustrationSilhouette } from '@/src/components/ui/IllustrationSilhouette';
+import { PressableScale } from '@/src/components/ui/PressableScale';
+import { sessionTotals } from '@/src/domain/player/machine';
 import { getPlayerView } from '@/src/domain/player/view';
 import { lockLandscape } from '@/src/services/orientation';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -91,19 +93,27 @@ export function PlayerScreen() {
   }, [nextImage]);
 
   const announcement =
-    state && view && state.status !== 'finished' && view.segment.kind !== 'countdown'
-      ? `${view.label}. ${view.segment.kind === 'rest' ? 'Siguiente: ' : ''}${name}`
+    state && view && state.status !== 'finished'
+      ? view.segment.kind === 'countdown'
+        ? `${Math.max(1, view.seconds)}`
+        : `${view.label}. ${view.segment.kind === 'rest' ? 'Siguiente: ' : ''}${name}`
       : null;
 
   useEffect(() => {
     if (announcement) AccessibilityInfo.announceForAccessibility(announcement);
   }, [announcement]);
 
+  const sideSwitch = view?.sideSwitch ?? false;
+  useEffect(() => {
+    if (sideSwitch) AccessibilityInfo.announceForAccessibility('Cambia de lado');
+  }, [sideSwitch]);
+
   const leave = useCallback(() => {
     dispatch('exit');
+    const nothingDone = !stateRef.current || sessionTotals(stateRef.current).workMs === 0;
     async function saveAndClose() {
       try {
-        await saveSession();
+        if (!nothingDone) await saveSession();
         await flush();
         router.dismissAll();
       } catch (error) {
@@ -123,14 +133,17 @@ export function PlayerScreen() {
       }
     }
     void saveAndClose();
-  }, [dispatch, flush, router, saveSession]);
+  }, [dispatch, flush, router, saveSession, stateRef]);
 
   const confirmExit = useCallback(() => {
     const wasRunning = stateRef.current?.status === 'running';
     dispatch('pause');
+    const nothingDone = !stateRef.current || sessionTotals(stateRef.current).workMs === 0;
     Alert.alert(
       '¿Salir de la rutina?',
-      'Se perderá el progreso de esta sesión.',
+      nothingDone
+        ? 'Todavía no hay progreso, así que no se guardará en el historial.'
+        : 'La sesión se guardará en el historial como incompleta.',
       [
         {
           text: 'Seguir',
@@ -242,6 +255,11 @@ export function PlayerScreen() {
 
   const isCountdown = view.segment.kind === 'countdown';
   const covered = isCountdown || state.status === 'finished';
+  const slideIn = reducedMotion
+    ? undefined
+    : FadeInRight.duration(motion.phase).withInitialValues({
+        transform: [{ translateX: layout.playerSlide }],
+      });
   const progressText = `Ejercicio ${view.exerciseNumber} de ${view.exerciseCount}, vuelta ${view.round} de ${view.rounds}`;
 
   return (
@@ -267,7 +285,9 @@ export function PlayerScreen() {
             gap: spacing[24],
           }}
         >
-          <Text
+          <Animated.Text
+            key={state.index}
+            entering={slideIn}
             accessibilityRole="header"
             numberOfLines={1}
             adjustsFontSizeToFit
@@ -275,7 +295,7 @@ export function PlayerScreen() {
             style={[typography.title, { flex: 1, color: theme.fg }]}
           >
             {view.segment.kind === 'rest' ? `Siguiente: ${name}` : name}
-          </Text>
+          </Animated.Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[16] }}>
             {!vertical && (
               <Text
@@ -312,7 +332,9 @@ export function PlayerScreen() {
           <Animated.View
             style={[{ flex: 1, borderRadius: radii.button, overflow: 'hidden' }, panelStyle]}
           >
-            <View
+            <Animated.View
+              key={state.index}
+              entering={slideIn}
               accessible
               accessibilityRole="image"
               accessibilityLabel={name}
@@ -333,7 +355,7 @@ export function PlayerScreen() {
                   floorColor={theme.track}
                 />
               )}
-            </View>
+            </Animated.View>
             {view.sideSwitch && (
               <View
                 accessibilityLiveRegion="polite"
@@ -372,15 +394,15 @@ export function PlayerScreen() {
               reducedMotion={reducedMotion}
             />
             <Animated.View style={[{ alignItems: 'center', gap: spacing[12] }, controlsStyle]}>
-              <Pressable
+              <PressableScale
                 onPress={() => dispatch('previous')}
                 accessibilityRole="button"
                 accessibilityLabel="Ejercicio anterior"
                 style={[roundButton, { backgroundColor: theme.panel }]}
               >
                 <PreviousIcon color={theme.fg} />
-              </Pressable>
-              <Pressable
+              </PressableScale>
+              <PressableScale
                 onPress={() => dispatch(paused ? 'resume' : 'pause')}
                 accessibilityRole="button"
                 accessibilityLabel={paused ? 'Reanudar' : 'Pausar'}
@@ -395,15 +417,15 @@ export function PlayerScreen() {
                 ]}
               >
                 <PauseResumeIcon color={theme.bg} paused={paused} />
-              </Pressable>
-              <Pressable
+              </PressableScale>
+              <PressableScale
                 onPress={() => dispatch('next')}
                 accessibilityRole="button"
                 accessibilityLabel="Siguiente"
                 style={[roundButton, { backgroundColor: theme.panel }]}
               >
                 <NextIcon color={theme.fg} />
-              </Pressable>
+              </PressableScale>
             </Animated.View>
           </View>
         </View>

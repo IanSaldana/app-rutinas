@@ -67,9 +67,11 @@ La pausa ante llamadas queda para la compilación propia; las mediciones de desf
 - [x] Ajustes: editar peso, unidad y objetivo semanal.
 - [x] TypeScript, pruebas unitarias y exportación iOS verificadas.
 - [x] Prueba en iPhone completada y Fase 4 aprobada por el usuario.
-- [ ] Verificar y pedir visto bueno para Fase 5.
+- [x] Fase 4 verificada y aprobada.
 
 ## Fase 5 — Importar y exportar
+**Pendiente (aplazada por el usuario):** se hará después de la Fase 6.
+
 - [ ] Esquema Zod para JSON v1 (ejercicios y rutinas) y CSV (solo ejercicios), con valores por defecto cuando solo llegue `name`.
 - [ ] Parseadores JSON/CSV con errores por fila y mensajes claros ("Fila 4: falta el nombre").
 - [ ] Vista previa con conteo de válidos, con error y duplicados; estrategias omitir, reemplazar o conservar ambos; importar solo los válidos.
@@ -77,18 +79,24 @@ La pausa ante llamadas queda para la compilación propia; las mediciones de desf
 - [ ] Plantillas de ejemplo descargables en JSON y CSV.
 - [ ] Exportación de rutinas en JSON v1 y exportación de respaldo completo.
 - [ ] Pruebas unitarias del importador con archivos malformados y parcialmente inválidos.
-- [ ] Verificar que un archivo inválido nunca cierra la app ni guarda datos corruptos; pedir visto bueno para Fase 6.
+- [ ] Verificar que un archivo inválido nunca cierra la app ni guarda datos corruptos; pedir visto bueno de la fase.
 
 ## Fase 6 — Pulido
-- [ ] Transición de elemento compartido desde la tarjeta de rutina hacia Preparación.
-- [ ] Cambio de imagen y título entre ejercicios con desplazamiento y fundido; transición gradual de fondo trabajo → descanso.
-- [ ] Respuesta táctil en botones, tarjetas y arrastre; duraciones 200–400 ms a 60 fps; respetar `reduce motion`.
-- [ ] Accesibilidad: contraste WCAG AA, áreas ≥44 pt, etiquetas para lector de pantalla y soporte de texto ampliado.
-- [ ] Estados vacíos, mensajes de error y recuperación ante fallos.
-- [ ] Rendimiento del anillo y listas; verificación completa en modo avión y de los criterios de aceptación.
-- [ ] Entregar resumen y pedir visto bueno para Fase 7.
+**Completada y aprobada por el usuario** tras la prueba en iPhone. Las mediciones y criterios pendientes siguen indicados abajo.
+
+- [x] Transición de elemento compartido desde la tarjeta de rutina hacia Preparación (zoom nativo, iOS 18+).
+- [x] Cambio de imagen y título entre ejercicios con desplazamiento y fundido; transición gradual de fondo trabajo → descanso.
+- [x] Respuesta táctil en botones, tarjetas y arrastre; duraciones 200–400 ms; respetar `reduce motion`.
+- [x] Accesibilidad: contraste WCAG AA, áreas ≥44 pt, etiquetas para lector de pantalla y soporte de texto ampliado (falta confirmar con VoiceOver en iPhone).
+- [x] Tema claro y oscuro en todas las pantallas.
+- [x] Estados vacíos, mensajes de error y recuperación ante fallos.
+- [x] Historial: deslizar para editar o eliminar una sesión.
+- [ ] Medir 60 fps del anillo y listas en iPhone; verificación completa en modo avión y de los criterios de aceptación.
+- [x] Entregar resumen y obtener visto bueno.
 
 ## Fase 7 — Música
+**Pendiente (aplazada por el usuario).**
+
 - [ ] Revisar documentación y términos vigentes y entregar resumen de requisitos, límites y pasos de registro de cada servicio antes de implementarlo.
 - [ ] Definir interfaz común `MusicProvider` (conectar, desconectar, reproducir, pausar, siguiente, anterior, pista actual) con declaración de capacidades por adaptador.
 - [ ] Adaptador Spotify (OAuth PKCE, Premium, modo de desarrollo limitado; associated domains requieren cuenta de pago).

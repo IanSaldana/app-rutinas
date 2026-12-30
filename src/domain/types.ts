@@ -17,7 +17,8 @@ export type IllustrationKey =
   | 'flexiones'
   | 'zancada'
   | 'escalador'
-  | 'puente-gluteos';
+  | 'puente-gluteos'
+  | 'neutro';
 
 export type AlertEvent =
   | 'countdown'
@@ -125,11 +126,4 @@ export type RoutineDraft = {
   routineId: string;
   draftJson: string;
   updatedAt: string;
-};
-
-export type SeedStats = {
-  exercises: number;
-  routines: number;
-  routineItems: number;
-  profile: Pick<Profile, 'weightKg' | 'weeklyGoal' | 'unit'> | null;
 };

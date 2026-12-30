@@ -1,11 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import Reanimated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
+import { PressableScale } from '@/src/components/ui/PressableScale';
 import { getSession, updateSessionFeedback } from '@/src/data/db/repositories';
 import { formatDuration } from '@/src/domain/defaults';
+import { plannedExerciseCount } from '@/src/domain/sessions';
 import type { Session } from '@/src/domain/types';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import {
@@ -33,20 +38,22 @@ function RatingStar({
   reducedMotion: boolean;
   onPress: () => void;
 }) {
-  const scale = useRef(new Animated.Value(selected ? 1 : 0.88)).current;
+  const { colors } = useTheme();
+  const rest = selected ? 1 : layout.ratingStarRest;
+  const scale = useRef(new Animated.Value(rest)).current;
 
   useEffect(() => {
     if (reducedMotion) {
-      scale.setValue(selected ? 1 : 0.88);
+      scale.setValue(rest);
       return;
     }
     Animated.timing(scale, {
-      toValue: selected ? 1 : 0.88,
+      toValue: rest,
       duration: motion.star,
       delay: index * motion.starStagger,
       useNativeDriver: true,
     }).start();
-  }, [index, reducedMotion, scale, selected]);
+  }, [index, reducedMotion, rest, scale]);
 
   return (
     <Pressable
@@ -61,18 +68,17 @@ function RatingStar({
         justifyContent: 'center',
       }}
     >
-      <Animated.Text
-        style={{
-          color: selected ? palette.amber : palette.surface,
-          fontSize: fontSize.result / 2,
-          lineHeight: fontSize.result / 2,
-          textShadowColor: selected ? palette.ink : palette.inkMuted,
-          textShadowRadius: stroke.field,
-          transform: [{ scale }],
-        }}
-      >
-        ★
-      </Animated.Text>
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <Svg width={layout.starSize} height={layout.starSize} viewBox="0 0 24 24" aria-hidden>
+          <Path
+            d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"
+            fill={selected ? palette.amber : colors.surface}
+            stroke={selected ? colors.ink : colors.inkSoft}
+            strokeWidth={stroke.star}
+            strokeLinejoin="round"
+          />
+        </Svg>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -80,6 +86,7 @@ function RatingStar({
 export function SummaryScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { colors, reducedMotion } = useTheme();
   const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const [session, setSession] = useState<Session | null>(null);
@@ -153,28 +160,30 @@ export function SummaryScreen() {
     );
   }
 
-  const rows = [
-    ['Tiempo total', formatDuration(session.totalSec)],
-    ['Tiempo activo', formatDuration(session.workSec)],
-    ['Tiempo de descanso', formatDuration(session.restSec)],
-    ['Ejercicios completados', String(session.completedCount)],
-    ['Ejercicios omitidos', String(session.skippedCount)],
-  ];
+  const plannedCount = plannedExerciseCount(session);
+  const openSettings = async () => {
+    try {
+      await updateSessionFeedback(db, session.id, rating || null, note.trim() || null);
+    } catch (cause) {
+      console.warn('No se pudo guardar el borrador de la calificación', cause);
+    }
+    router.push('/(tabs)/ajustes');
+  };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
+    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+      <StatusBar style="dark" />
       <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingBottom: spacing[16],
-        }}
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
         <View
           style={{
             backgroundColor: palette.amber,
             paddingHorizontal: layout.screenPadding,
-            paddingTop: spacing[24],
+            paddingTop: insets.top + spacing[20],
             paddingBottom: spacing[26],
             borderBottomLeftRadius: radii.header,
             borderBottomRightRadius: radii.header,
@@ -186,10 +195,14 @@ export function SummaryScreen() {
           >
             {session.incomplete ? `Sesión incompleta: ${session.routineName}` : `Terminaste ${session.routineName}`}
           </Text>
-          <Text style={[typography.result, { color: palette.ink, marginTop: spacing[14] }]}>
+          <Reanimated.Text
+            entering={ZoomIn.duration(motion.celebration)}
+            style={[typography.result, { color: palette.ink, marginTop: spacing[14] }]}
+          >
             {formatDuration(session.totalSec)}
-          </Text>
+          </Reanimated.Text>
           <View
+            accessible
             accessibilityLabel={`${formatDuration(session.workSec)} de trabajo y ${formatDuration(session.restSec)} de descanso`}
             style={{
               height: spacing[14],
@@ -212,7 +225,7 @@ export function SummaryScreen() {
               }}
             />
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing[10] }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: spacing[10] }}>
             <Text style={[typography.body, { color: palette.ink }]}>
               <Text style={typography.bodyBold}>{formatDuration(session.workSec)}</Text> de trabajo
             </Text>
@@ -222,7 +235,10 @@ export function SummaryScreen() {
           </View>
         </View>
 
-        <View style={{ paddingHorizontal: layout.screenPadding, paddingTop: spacing[22], gap: spacing[22] }}>
+        <Reanimated.View
+          entering={FadeInDown.duration(motion.celebration).delay(motion.fast)}
+          style={{ paddingHorizontal: layout.screenPadding, paddingTop: spacing[22], gap: spacing[22] }}
+        >
           <View style={{ flexDirection: 'row', gap: spacing[16] }}>
             <View style={{ flex: 1 }}>
               <Text style={[typography.stat, { color: colors.ink }]}>
@@ -230,7 +246,7 @@ export function SummaryScreen() {
               </Text>
               {session.calories === null ? (
                 <Pressable
-                  onPress={() => router.push('/(tabs)/ajustes')}
+                  onPress={() => void openSettings()}
                   accessibilityRole="button"
                   style={{ minHeight: geometry.touchMin, justifyContent: 'center' }}
                 >
@@ -240,16 +256,17 @@ export function SummaryScreen() {
                 </Pressable>
               ) : (
                 <Text style={[typography.label, { color: colors.inkSoft, marginTop: spacing[4] }]}>
-                  Aprox., según tu peso y la intensidad.
+                  Aproximado, según tu peso y la intensidad.
                 </Text>
               )}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[typography.stat, { color: colors.ink }]}>
-                {session.completedCount} completados
+                {session.completedCount} de {plannedCount}
               </Text>
               <Text style={[typography.label, { color: colors.inkSoft, marginTop: spacing[4] }]}>
-                {session.skippedCount} omitidos
+                Ejercicios completados
+                {session.skippedCount > 0 ? ` · ${session.skippedCount} omitidos` : ''}
               </Text>
             </View>
           </View>
@@ -283,7 +300,7 @@ export function SummaryScreen() {
               textAlignVertical="top"
               accessibilityLabel="Nota para la próxima vez"
               placeholder="Escribe un recordatorio para tu próxima sesión."
-              placeholderTextColor={colors.inkMuted}
+              placeholderTextColor={colors.inkSoft}
               style={[
                 fontStyle(fontSize.base, 400, 100, { lineHeight: layout.noteLineHeight }),
                 {
@@ -305,29 +322,36 @@ export function SummaryScreen() {
               {error}
             </Text>
           )}
-        </View>
-      </ScrollView>
+        </Reanimated.View>
 
-      <View style={{ paddingHorizontal: layout.screenPadding, paddingBottom: spacing[12] }}>
-        <Pressable
-          onPress={() => void save()}
-          disabled={saving}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: saving }}
+        <View
           style={{
-            minHeight: geometry.buttonHeight,
-            borderRadius: radii.cta,
-            backgroundColor: palette.ink,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: saving ? layout.modalOverlayOpacity + 0.5 : 1,
+            marginTop: 'auto',
+            paddingHorizontal: layout.screenPadding,
+            paddingTop: spacing[16],
+            paddingBottom: Math.max(insets.bottom, spacing[12]),
           }}
         >
-          <Text style={[typography.cta, { color: palette.surface }]}>
-            {saving ? 'Guardando…' : 'Guardar sesión'}
-          </Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+          <PressableScale
+            onPress={() => void save()}
+            disabled={saving}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: saving }}
+            style={{
+              minHeight: geometry.buttonHeight,
+              borderRadius: radii.cta,
+              backgroundColor: colors.brand,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: saving ? layout.disabledOpacity : 1,
+            }}
+          >
+            <Text style={[typography.cta, { color: colors.onBrand }]}>
+              {saving ? 'Guardando…' : 'Guardar sesión'}
+            </Text>
+          </PressableScale>
+        </View>
+      </ScrollView>
+    </View>
   );
 }

@@ -25,6 +25,11 @@ export const colors = {
   blue: '#2F6FDE',
   navyMuted: '#40526F',
   navy: '#2C3E5B',
+  brand: '#1B2A41',
+  onBrand: '#FFFFFF',
+  onBrandMuted: '#C3CEDF',
+  onAccent: '#1B2A41',
+  onAccentMuted: '#40526F',
 } as const;
 
 export type AppColor = keyof typeof colors;
@@ -34,7 +39,7 @@ export const darkColors = {
   surface: colors.navy,
   ink: colors.surface,
   inkSoft: colors.steel,
-  inkMuted: colors.chipMuted,
+  inkMuted: colors.steel,
   border: colors.navyHover,
   borderSoft: colors.navyHover,
   borderStrong: colors.navyMuted,
@@ -54,9 +59,14 @@ export const darkColors = {
   blue: colors.skyDeep,
   navyMuted: colors.steel,
   navy: colors.navyHover,
+  brand: colors.navyHover,
+  onBrand: colors.onBrand,
+  onBrandMuted: colors.onBrandMuted,
+  onAccent: colors.onAccent,
+  onAccentMuted: colors.onAccentMuted,
 } as const satisfies Record<AppColor, string>;
 
-export type ThemeColors = typeof colors | typeof darkColors;
+export type ThemeColors = Record<AppColor, string>;
 
 export type FontWeight = 400 | 600 | 700 | 800;
 export type FontWidth = 100 | 112 | 116 | 120;
@@ -121,25 +131,33 @@ export const typography = {
   caption: fontStyle(fontSize.xs, 400),
   captionBold: fontStyle(fontSize.xs, 700),
   cta: fontStyle(fontSize.cta, 700, 100),
-  title: fontStyle(fontSize.display, 700, 112, { letterSpacing: -0.64 }),
-  cardTitle: fontStyle(fontSize.card, 700, 112, { letterSpacing: -0.26 }),
+  title: fontStyle(fontSize.display, 700, 112, { letterSpacing: fontSize.display * -0.02 }),
+  cardTitle: fontStyle(fontSize.card, 700, 112, { letterSpacing: fontSize.card * -0.01 }),
+  hero: fontStyle(fontSize.hero, 700, 112, { letterSpacing: fontSize.hero * -0.02 }),
   stat: fontStyle(fontSize.stat, 700),
   result: fontStyle(fontSize.result, 700, 100, {
-    letterSpacing: -0.04,
+    letterSpacing: fontSize.result * -0.04,
     lineHeight: Math.round(fontSize.result * 0.95),
     fontVariant: ['tabular-nums'],
   }),
   timer: fontStyle(fontSize.timer, 700, 100, {
-    letterSpacing: -0.03,
+    letterSpacing: fontSize.timer * -0.03,
     lineHeight: Math.round(fontSize.timer * 0.95),
     fontVariant: ['tabular-nums'],
   }),
-  overlayTitle: fontStyle(fontSize.overlayTitle, 700, 116, { letterSpacing: -0.02 }),
+  overlayTitle: fontStyle(fontSize.overlayTitle, 700, 116, {
+    letterSpacing: fontSize.overlayTitle * -0.02,
+  }),
+  finishedTitle: fontStyle(fontSize.countdownIntro, 700, 116, {
+    letterSpacing: fontSize.countdownIntro * -0.02,
+  }),
   countdown: fontStyle(fontSize.countdown, 800, 120, {
     lineHeight: fontSize.countdown,
     fontVariant: ['tabular-nums'],
   }),
-  countdownIntro: fontStyle(fontSize.countdownIntro, 700, 112, { letterSpacing: -0.02 }),
+  countdownIntro: fontStyle(fontSize.countdownIntro, 700, 112, {
+    letterSpacing: fontSize.countdownIntro * -0.02,
+  }),
 } as const;
 
 export const spacing = {
@@ -187,7 +205,8 @@ export const radii = {
 export const geometry = {
   screenCompact: 390,
   screenLandscape: 844,
-  tabBarHeight: 84,
+  tabBarContentHeight: 56,
+  tabIcon: 26,
   touchMin: 44,
   buttonHeight: 60,
   ringSize: 244,
@@ -205,6 +224,7 @@ export const stroke = {
   icon: 2.6,
   tabHistory: 2.8,
   tabActive: 3.4,
+  star: 1.6,
   drag: 2.2,
   illustration: 16,
   illustrationRow: 17,
@@ -238,7 +258,19 @@ export const layout = {
   summaryNoteHeight: 104,
   featuredHeight: 226,
   featuredIllustration: 210,
-  featuredTitleWidth: 170,
+  featuredTitleWidth: '60%',
+  largeTextScale: 1.3,
+  tabLabelMaxScale: 1.3,
+  disabledOpacity: 0.5,
+  pressedScale: 0.97,
+  pressedOpacity: 0.7,
+  liftedScale: 1.03,
+  calendarDayWidth: '14.2857%',
+  historyActionWidth: 88,
+  starSize: 46,
+  ratingStarRest: 0.88,
+  playerSlide: 32,
+  undoDurationScreenReaderMs: 20000,
   featuredCtaHeight: 52,
   featuredCtaPadding: 24,
   playIconWidth: 16,
@@ -288,7 +320,7 @@ export const layout = {
   libraryColumnGap: 12,
   libraryRowGap: 16,
   prepRowHeight: 34,
-  prepTitleWidth: 180,
+  prepTitleWidth: '62%',
   musicButtonHeight: 46,
   dragActivation: 10,
   imageQuality: 0.8,
@@ -322,6 +354,8 @@ export const motion = {
   normal: 300,
   phase: 400,
   starStagger: 30,
+  listStagger: 40,
+  celebration: 400,
   controlsIdle: 4000,
   tick: 200,
   hapticGap: 150,

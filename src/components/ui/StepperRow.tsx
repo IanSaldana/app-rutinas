@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 
 import { MinusIcon, PlusSmallIcon } from '@/src/components/ui/Icons';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -23,6 +24,13 @@ export function StepperRow({
   onIncrease: () => void;
 }) {
   const { colors } = useTheme();
+  const previous = useRef(displayValue);
+
+  useEffect(() => {
+    if (previous.current === displayValue) return;
+    previous.current = displayValue;
+    AccessibilityInfo.announceForAccessibility(`${label}: ${displayValue}`);
+  }, [displayValue, label]);
 
   return (
     <View

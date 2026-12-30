@@ -1,11 +1,14 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChevronLeftIcon, ICON_COLORS } from '@/src/components/ui/Icons';
 import { IllustrationSilhouette } from '@/src/components/ui/IllustrationSilhouette';
+import { PressableScale } from '@/src/components/ui/PressableScale';
+import { StateMessage } from '@/src/components/ui/StateMessage';
 import {
   clearCheckpoint,
   getCheckpoint,
@@ -53,27 +56,36 @@ export function PreparationScreen() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [canContinue, setCanContinue] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+  const { fontScale } = useWindowDimensions();
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void Promise.all([
+      setLoadFailed(false);
+      Promise.all([
         routeId ? getRoutineWithItems(db, routeId) : null,
         listExercises(db),
         listSessions(db),
         routeId ? getCheckpoint(db, routeId) : null,
-      ]).then(([found, catalogue, history, checkpoint]) => {
-        if (!active) return;
-        setRoutine(found);
-        setExercises(catalogue);
-        setSessions(history);
-        setCanContinue(checkpoint !== null && restorePlayer(checkpoint) !== null);
-        setLoaded(true);
-      });
+      ])
+        .then(([found, catalogue, history, checkpoint]) => {
+          if (!active) return;
+          setRoutine(found);
+          setExercises(catalogue);
+          setSessions(history);
+          setCanContinue(checkpoint !== null && restorePlayer(checkpoint) !== null);
+          setLoaded(true);
+        })
+        .catch((error) => {
+          console.warn('No se pudo cargar la rutina', error);
+          if (active) setLoadFailed(true);
+        });
       return () => {
         active = false;
       };
-    }, [db, routeId]),
+    }, [db, routeId, reload]),
   );
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
@@ -86,20 +98,28 @@ export function PreparationScreen() {
       await clearCheckpoint(db, routine.id);
       await markRoutineStarted(db, routine.id, new Date().toISOString());
     }
-    await requestNotificationPermission();
+    await requestNotificationPermission().catch((error) => console.warn('Sin permiso de avisos', error));
     router.push({
       pathname: '/reproductor',
       params: resume ? { id: routine.id, continue: '1' } : { id: routine.id },
     });
   };
 
+  const startSafely = (resume: boolean) => {
+    start(resume).catch((error) => {
+      console.warn('No se pudo iniciar la rutina', error);
+      Alert.alert('No se pudo iniciar la rutina', 'Vuelve a intentarlo.');
+    });
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+      <StatusBar style="light" />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing[16] }}>
         <View
           style={{
             minHeight: layout.prepHeaderHeight,
-            backgroundColor: palette.ink,
+            backgroundColor: colors.brand,
             borderBottomLeftRadius: radii.header,
             borderBottomRightRadius: radii.header,
             justifyContent: 'space-between',
@@ -112,7 +132,7 @@ export function PreparationScreen() {
               <IllustrationSilhouette
                 illustrationKey={routine.iconKey}
                 size={layout.prepIllustration}
-                color={palette.surface}
+                color={colors.onBrand}
               />
             </View>
           )}
@@ -134,18 +154,18 @@ export function PreparationScreen() {
             style={{
               paddingLeft: spacing[24],
               paddingBottom: spacing[26],
-              width: layout.prepTitleWidth + spacing[24],
+              width: fontScale > layout.largeTextScale ? '100%' : layout.prepTitleWidth,
             }}
           >
             <Text
-              style={[typography.title, { lineHeight: layout.prepTitleLineHeight, color: palette.surface }]}
+              style={[typography.title, { lineHeight: layout.prepTitleLineHeight, color: colors.onBrand }]}
               accessibilityRole="header"
               numberOfLines={3}
             >
               {routine?.name ?? 'Preparación'}
             </Text>
             {routine && (
-              <Text style={[fontStyle(fontSize.base), { color: palette.steel, marginTop: spacing[10] }]}>
+              <Text style={[fontStyle(fontSize.base), { color: colors.onBrandMuted, marginTop: spacing[10] }]}>
                 {formatDuration(durationSec)} en {routine.rounds} {routine.rounds === 1 ? 'vuelta' : 'vueltas'}
               </Text>
             )}
@@ -163,11 +183,11 @@ export function PreparationScreen() {
                 paddingHorizontal: spacing[16],
               }}
             >
-              <Text style={[fontStyle(fontSize.sm, 700), { color: palette.ink }]}>{formatNoteTitle(lastNote.at)}</Text>
+              <Text style={[fontStyle(fontSize.sm, 700), { color: colors.onAccent }]}>{formatNoteTitle(lastNote.at)}</Text>
               <Text
                 style={[
                   fontStyle(fontSize.base, 400, 100, { lineHeight: layout.noteLineHeight }),
-                  { color: palette.ink, marginTop: spacing[4] },
+                  { color: colors.onAccent, marginTop: spacing[4] },
                 ]}
               >
                 {lastNote.note}
@@ -234,17 +254,38 @@ export function PreparationScreen() {
             </>
           )}
 
+          {loadFailed && (
+            <StateMessage
+              alert
+              message="No se pudo cargar la rutina."
+              actionLabel="Reintentar"
+              onAction={() => setReload((value) => value + 1)}
+            />
+          )}
+
           {loaded && !routine && (
-            <Text style={[fontStyle(fontSize.base), { color: colors.inkSoft }]}>No se encontró la rutina.</Text>
+            <StateMessage
+              message="No se encontró la rutina."
+              actionLabel="Volver a tus rutinas"
+              onAction={() => router.dismissAll()}
+            />
+          )}
+
+          {routine && routine.items.length === 0 && (
+            <StateMessage
+              message="Esta rutina todavía no tiene ejercicios."
+              actionLabel="Agregar ejercicios"
+              onAction={() => router.push({ pathname: '/editor', params: { id: routine.id } })}
+            />
           )}
         </View>
       </ScrollView>
 
-      {routine && (
+      {routine && routine.items.length > 0 && (
         <SafeAreaView edges={['bottom']}>
           <View style={{ paddingHorizontal: layout.screenPadding, paddingBottom: spacing[12], gap: spacing[8] }}>
-            <Pressable
-              onPress={() => void start(canContinue)}
+            <PressableScale
+              onPress={() => startSafely(canContinue)}
               accessibilityRole="button"
               style={{
                 minHeight: geometry.buttonHeight,
@@ -254,18 +295,18 @@ export function PreparationScreen() {
                 justifyContent: 'center',
               }}
             >
-              <Text style={[typography.cta, { color: palette.ink }]}>
+              <Text style={[typography.cta, { color: colors.onAccent }]}>
                 {canContinue ? 'Continuar rutina' : 'Iniciar rutina'}
               </Text>
-            </Pressable>
+            </PressableScale>
             {canContinue && (
-              <Pressable
-                onPress={() => void start(false)}
+              <PressableScale
+                onPress={() => startSafely(false)}
                 accessibilityRole="button"
                 style={{ minHeight: geometry.touchMin, alignItems: 'center', justifyContent: 'center' }}
               >
                 <Text style={[typography.bodyBold, { color: colors.ink }]}>Empezar de nuevo</Text>
-              </Pressable>
+              </PressableScale>
             )}
           </View>
         </SafeAreaView>

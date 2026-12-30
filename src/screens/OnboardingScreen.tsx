@@ -1,18 +1,20 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExerciseIllustration } from '@/src/components/ExerciseIllustration';
+import { PressableScale } from '@/src/components/ui/PressableScale';
 import { updateProfile } from '@/src/data/db/repositories';
 import { parseWeightKg } from '@/src/domain/perfil';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import {
   fontStyle,
-  fontWidth,
   fontSize,
   geometry,
   layout,
+  motion,
   radii,
   spacing,
   typography,
@@ -26,16 +28,33 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<'kg' | 'lb'>('kg');
   const [weeklyGoal, setWeeklyGoal] = useState(4);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const finish = async (saveWeight: boolean) => {
+    if (saving) return;
     const weightKg = saveWeight ? parseWeightKg(weight, unit) : null;
-    await updateProfile(db, { weightKg, unit, weeklyGoal, onboardingDone: true });
-    onDone();
+    if (saveWeight && weight.trim() && weightKg === null) {
+      setError('Ingresa un peso válido mayor que cero, o deja el campo vacío.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await updateProfile(db, { weightKg, unit, weeklyGoal, onboardingDone: true });
+      onDone();
+    } catch (cause) {
+      console.warn('No se pudo guardar el perfil', cause);
+      setError('No se pudieron guardar tus datos. Vuelve a intentarlo.');
+      setSaving(false);
+    }
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.sky }} edges={['top', 'bottom']}>
       <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{
           flexGrow: 1,
           paddingHorizontal: layout.onboardingPadding,
@@ -44,33 +63,41 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ alignItems: 'center', marginTop: spacing[12] }}>
+        <Animated.View
+          entering={FadeIn.duration(motion.phase)}
+          style={{ alignItems: 'center', marginTop: spacing[12] }}
+        >
           <ExerciseIllustration
             illustrationKey="zancada"
             size={layout.onboardingIllustration}
             backgroundKey="sky"
           />
-        </View>
-        <Text
+        </Animated.View>
+        <Animated.Text
+          entering={FadeInDown.duration(motion.phase)}
+          accessibilityRole="header"
           style={[
-            fontStyle(fontSize.hero, 700, fontWidth.display, {
-              lineHeight: layout.onboardingTitleLineHeight,
-              letterSpacing: -0.76,
-            }),
-            { color: colors.ink, marginTop: spacing[12] },
+            typography.hero,
+            { lineHeight: layout.onboardingTitleLineHeight, color: colors.onAccent, marginTop: spacing[12] },
           ]}
         >
           Prepara tu primera rutina
-        </Text>
+        </Animated.Text>
 
-        <View style={{ marginTop: spacing[28] }}>
-          <Text style={[fontStyle(fontSize.lg, 600), { color: colors.ink }]}>Tu peso</Text>
+        <Animated.View
+          entering={FadeInDown.duration(motion.phase).delay(motion.listStagger)}
+          style={{ marginTop: spacing[28] }}
+        >
+          <Text style={[fontStyle(fontSize.lg, 600), { color: colors.onAccent }]}>Tu peso</Text>
           <View style={{ flexDirection: 'row', gap: spacing[8], marginTop: spacing[8] }}>
             <TextInput
               value={weight}
-              onChangeText={setWeight}
+              onChangeText={(value) => {
+                setWeight(value);
+                setError(null);
+              }}
               placeholder="70"
-              placeholderTextColor={colors.inkMuted}
+              placeholderTextColor={colors.inkSoft}
               keyboardType="decimal-pad"
               accessibilityLabel="Tu peso"
               style={[
@@ -78,7 +105,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
                 {
                   flex: 1,
                   minWidth: 0,
-                  height: layout.onboardingWeightHeight,
+                  minHeight: layout.onboardingWeightHeight,
                   borderRadius: radii.field,
                   backgroundColor: colors.surface,
                   paddingHorizontal: spacing[18],
@@ -89,7 +116,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
             {(['kg', 'lb'] as const).map((option) => {
               const active = unit === option;
               return (
-                <Pressable
+                <PressableScale
                   key={option}
                   onPress={() => setUnit(option)}
                   accessibilityRole="button"
@@ -97,7 +124,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
                   accessibilityState={{ selected: active }}
                   style={{
                     width: layout.onboardingUnitWidth,
-                    height: layout.onboardingWeightHeight,
+                    minHeight: layout.onboardingWeightHeight,
                     borderRadius: radii.field,
                     backgroundColor: active ? colors.ink : colors.chip,
                     alignItems: 'center',
@@ -112,35 +139,38 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
                   >
                     {option}
                   </Text>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
           <Text
             style={[
               fontStyle(fontSize.md, 400, 100, { lineHeight: layout.bodyLineHeight }),
-              { color: colors.ink, marginTop: spacing[8] },
+              { color: colors.onAccent, marginTop: spacing[8] },
             ]}
           >
             Lo usamos solo para estimar las calorías.
           </Text>
-        </View>
+        </Animated.View>
 
-        <View style={{ marginTop: spacing[26] }}>
-          <Text style={[fontStyle(fontSize.lg, 600), { color: colors.ink }]}>
+        <Animated.View
+          entering={FadeInDown.duration(motion.phase).delay(motion.listStagger * 2)}
+          style={{ marginTop: spacing[26] }}
+        >
+          <Text style={[fontStyle(fontSize.lg, 600), { color: colors.onAccent }]}>
             Sesiones por semana
           </Text>
           <View
             style={{
               flexDirection: 'row',
-              gap: spacing[6],
+              gap: spacing[2],
               marginTop: spacing[8],
             }}
           >
             {GOALS.map((goal) => {
               const active = weeklyGoal === goal;
               return (
-                <Pressable
+                <PressableScale
                   key={goal}
                   onPress={() => setWeeklyGoal(goal)}
                   accessibilityRole="button"
@@ -148,7 +178,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
                   accessibilityState={{ selected: active }}
                   style={{
                     flex: 1,
-                    height: layout.onboardingGoalHeight,
+                    minHeight: layout.onboardingGoalHeight,
                     borderRadius: radii.lg,
                     backgroundColor: active ? colors.ink : colors.chip,
                     alignItems: 'center',
@@ -163,18 +193,23 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
                   >
                     {goal}
                   </Text>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
-        </View>
+        </Animated.View>
 
         <View style={{ marginTop: 'auto', gap: spacing[4], paddingTop: spacing[28] }}>
-          <Pressable
+          {error && (
+            <Text accessibilityRole="alert" style={[typography.labelBold, { color: colors.onAccent }]}>
+              {error}
+            </Text>
+          )}
+          <PressableScale
             onPress={() => void finish(true)}
             accessibilityRole="button"
             style={{
-              height: geometry.buttonHeight,
+              minHeight: geometry.buttonHeight,
               borderRadius: radii.cta,
               backgroundColor: colors.ink,
               alignItems: 'center',
@@ -182,18 +217,18 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
             }}
           >
             <Text style={[typography.cta, { color: colors.surface }]}>Continuar</Text>
-          </Pressable>
-          <Pressable
+          </PressableScale>
+          <PressableScale
             onPress={() => void finish(false)}
             accessibilityRole="button"
             style={{
-              height: geometry.touchMin,
+              minHeight: geometry.touchMin,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={[fontStyle(fontSize.base, 600), { color: colors.ink }]}>Ahora no</Text>
-          </Pressable>
+            <Text style={[fontStyle(fontSize.base, 600), { color: colors.onAccent }]}>Ahora no</Text>
+          </PressableScale>
         </View>
       </ScrollView>
     </SafeAreaView>

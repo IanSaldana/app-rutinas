@@ -6,6 +6,5 @@ export function lockPortrait() {
 
 export function lockLandscape() {
   ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
-  // unlockAsync aquí re-aplica la orientación horizontal mientras iOS aún no ha girado.
   return () => void lockPortrait();
 }

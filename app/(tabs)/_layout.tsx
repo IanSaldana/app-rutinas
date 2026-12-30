@@ -1,10 +1,11 @@
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabBarIcon } from '@/src/components/TabBarIcon';
 import type { TabIconName } from '@/src/components/TabBarIcon';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { fontStyle, geometry, spacing } from '@/src/theme/tokens';
+import { fontSize, fontStyle, geometry, layout, spacing } from '@/src/theme/tokens';
 
 const tabs: { name: string; label: string; icon: TabIconName }[] = [
   { name: 'index', label: 'Rutinas', icon: 'rutinas' },
@@ -15,17 +16,20 @@ const tabs: { name: string; label: string; icon: TabIconName }[] = [
 
 export default function TabLayout() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const paddingBottom = Math.max(insets.bottom, spacing[12]);
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: colors.canvas },
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.inkSoft,
         tabBarStyle: {
-          height: geometry.tabBarHeight,
-          paddingTop: spacing[10],
-          paddingBottom: spacing[20],
+          height: geometry.tabBarContentHeight + paddingBottom,
+          paddingTop: spacing[8],
+          paddingBottom,
           paddingHorizontal: spacing[8],
           backgroundColor: colors.surface,
           borderTopWidth: 0,
@@ -39,8 +43,10 @@ export default function TabLayout() {
           options={{
             tabBarLabel: ({ focused, color }) => (
               <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={layout.tabLabelMaxScale}
                 style={[
-                  fontStyle(spacing[12], focused ? 700 : 400),
+                  fontStyle(fontSize.xs, focused ? 700 : 400),
                   { color, textAlign: 'center' },
                 ]}
               >

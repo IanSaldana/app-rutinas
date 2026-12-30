@@ -1,5 +1,5 @@
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
 import { CloseIcon } from '@/src/components/ui/Icons';
 import {
@@ -140,7 +140,8 @@ export function CountdownOverlay({
 
 export function FinishedOverlay({ onSummary }: { onSummary: () => void }) {
   return (
-    <View
+    <Animated.View
+      entering={FadeIn.duration(motion.phase)}
       accessibilityViewIsModal
       style={[
         fill,
@@ -153,14 +154,15 @@ export function FinishedOverlay({ onSummary }: { onSummary: () => void }) {
         },
       ]}
     >
-      <Text
+      <Animated.Text
+        entering={ZoomIn.duration(motion.celebration)}
         accessibilityRole="header"
         adjustsFontSizeToFit
         numberOfLines={1}
-        style={[fontStyle(fontSize.countdownIntro, 700, 116), { color: colors.ink }]}
+        style={[typography.finishedTitle, { color: colors.ink }]}
       >
         Rutina terminada
-      </Text>
+      </Animated.Text>
       <Pressable
         onPress={onSummary}
         accessibilityRole="button"
@@ -174,6 +176,6 @@ export function FinishedOverlay({ onSummary }: { onSummary: () => void }) {
       >
         <Text style={[fontStyle(fontSize.title, 700), { color: colors.surface }]}>Ver resumen</Text>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
