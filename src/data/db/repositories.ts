@@ -1,6 +1,10 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { DEFAULT_ALERTS, DEFAULT_PROFILE } from '@/src/domain/defaults';
+import {
+  checkpointRoutineSnapshot,
+  checkpointWeightKg,
+} from '@/src/domain/player/checkpoint';
 import type {
   AlertConfig,
   Exercise,
@@ -198,14 +202,24 @@ function toSession(row: SessionRow): Session {
 }
 
 function toCheckpoint(row: CheckpointRow): SessionCheckpoint {
-  return {
+  const checkpoint: SessionCheckpoint = {
     routineId: row.routine_id,
     sessionId: row.session_id,
     timelineJson: row.timeline_json,
     segmentIndex: row.segment_index,
     remainingMs: row.remaining_ms,
     updatedAt: row.updated_at,
+    weightKg: checkpointWeightKg({
+      routineId: row.routine_id,
+      sessionId: row.session_id,
+      timelineJson: row.timeline_json,
+      segmentIndex: row.segment_index,
+      remainingMs: row.remaining_ms,
+      updatedAt: row.updated_at,
+    }),
   };
+  checkpoint.routineSnapshotJson = checkpointRoutineSnapshot(checkpoint);
+  return checkpoint;
 }
 
 function toDraft(row: DraftRow): RoutineDraft {
@@ -403,6 +417,11 @@ export async function listSessions(db: SQLiteDatabase): Promise<Session[]> {
   return rows.map(toSession);
 }
 
+export async function getSession(db: SQLiteDatabase, id: string): Promise<Session | null> {
+  const row = await db.getFirstAsync<SessionRow>('SELECT * FROM sessions WHERE id = ?', [id]);
+  return row ? toSession(row) : null;
+}
+
 export async function insertSession(db: SQLiteDatabase, session: Session): Promise<void> {
   await db.runAsync(
     `INSERT INTO sessions
@@ -429,6 +448,19 @@ export async function insertSession(db: SQLiteDatabase, session: Session): Promi
       session.weightKg,
     ],
   );
+}
+
+export async function updateSessionFeedback(
+  db: SQLiteDatabase,
+  id: string,
+  rating: number | null,
+  note: string | null,
+): Promise<void> {
+  await db.runAsync('UPDATE sessions SET rating = ?, note = ? WHERE id = ?', [
+    rating,
+    note,
+    id,
+  ]);
 }
 
 export async function getCheckpoint(

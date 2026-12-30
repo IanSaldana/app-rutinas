@@ -50,6 +50,7 @@ function RootContent() {
           <Stack.Screen name="preparacion" />
           <Stack.Screen name="reproductor" options={{ orientation: 'landscape', gestureEnabled: false }} />
           <Stack.Screen name="resumen" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="sesion/[id]" />
         </Stack>
       )}
     </ThemeProvider>

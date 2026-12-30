@@ -188,15 +188,24 @@ export function isWarning(state: PlayerState): boolean {
 export function sessionTotals(state: PlayerState) {
   let workMs = 0;
   let restMs = 0;
-  let completedCount = 0;
-  let skippedCount = 0;
+  const completedExercises = new Set<string>();
+  const skippedExercises = new Set<string>();
   state.records.forEach((record, index) => {
-    const { kind } = state.segments[index];
+    const { kind, exerciseId } = state.segments[index];
     if (kind === 'rest') restMs += record.elapsedMs;
     if (kind !== 'work') return;
     workMs += record.elapsedMs;
-    if (record.completed) completedCount += 1;
-    else if (record.skipped) skippedCount += 1;
+    if (record.completed) {
+      completedExercises.add(exerciseId);
+      skippedExercises.delete(exerciseId);
+    } else if (record.skipped && !completedExercises.has(exerciseId)) {
+      skippedExercises.add(exerciseId);
+    }
   });
-  return { workMs, restMs, completedCount, skippedCount };
+  return {
+    workMs,
+    restMs,
+    completedCount: completedExercises.size,
+    skippedCount: skippedExercises.size,
+  };
 }

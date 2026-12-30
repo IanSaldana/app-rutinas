@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { planFeedback } from '@/src/domain/player/feedback';
-import { createCheckpoint, restorePlayer } from '@/src/domain/player/checkpoint';
+import {
+  checkpointRoutineSnapshot,
+  checkpointWeightKg,
+  createCheckpoint,
+  restorePlayer,
+} from '@/src/domain/player/checkpoint';
 import { createPlayer, isWarning, sessionTotals, step } from '@/src/domain/player/machine';
 import type { PlayerEvent, PlayerState } from '@/src/domain/player/machine';
 import { MAX_PENDING_NOTIFICATIONS, planNotifications } from '@/src/domain/player/notifications';
@@ -191,6 +196,15 @@ describe('saltos', () => {
     expect(s.state.endedEarly).toBe(false);
   });
 
+  it('cuenta una misma actividad una sola vez aunque se repita y se omita después', () => {
+    const s = session(player(routine({ restSec: 0 }, ['a', 'a'])));
+    s.send('start', 0);
+    s.send('tick', 3);
+    s.send('tick', 33);
+    s.send('next', 34);
+    expect(sessionTotals(s.state)).toMatchObject({ completedCount: 1, skippedCount: 0 });
+  });
+
   it('anterior repite el recién hecho en descanso y va al previo en trabajo', () => {
     const s = session();
     s.send('start', 0);
@@ -249,7 +263,7 @@ describe('reloj', () => {
     expect(s.state.status).toBe('running');
     s.send('tick', total + 0.5);
     expect(s.state.endedAt).toBe(T0 + total * 1000);
-    expect(sessionTotals(s.state)).toMatchObject({ workMs: 2_000_000, completedCount: 20 });
+    expect(sessionTotals(s.state)).toMatchObject({ workMs: 2_000_000, completedCount: 2 });
   });
 
   it('tras 2 minutos fuera muestra la fase correcta sin avisos atrasados', () => {
@@ -308,10 +322,12 @@ describe('recuperación', () => {
     s.send('start', 0);
     s.send('tick', 33);
     s.send('addRest', 35);
-    const saved = createCheckpoint(s.state, ids, T0 + 35000);
+    const saved = createCheckpoint(s.state, ids, T0 + 35000, 69.85, '{"version":1}')!;
     expect(saved).toMatchObject({ ...ids, segmentIndex: 2, remainingMs: 18000 });
+    expect(checkpointWeightKg(saved)).toBe(69.85);
+    expect(checkpointRoutineSnapshot(saved)).toBe('{"version":1}');
 
-    const restored = restorePlayer(saved!)!;
+    const restored = restorePlayer(saved)!;
     expect(restored.status).toBe('paused');
     expect(restored.timer).toEqual({ durationMs: 20000, remainingMs: 18000, endsAt: null });
 

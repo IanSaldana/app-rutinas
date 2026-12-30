@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { pickerActionLabel } from '@/src/domain/biblioteca';
-import { parseWeightKg } from '@/src/domain/perfil';
+import { formatWeightInput, parseWeightKg } from '@/src/domain/perfil';
 import {
   createDefaultEditorRoutine,
   dragTargetIndex,
@@ -38,6 +38,11 @@ describe('parseWeightKg', () => {
     expect(parseWeightKg('', 'kg')).toBeNull();
     expect(parseWeightKg('abc', 'kg')).toBeNull();
     expect(parseWeightKg('-5', 'lb')).toBeNull();
+  });
+
+  it('formatea el peso al cambiar la unidad sin perder la conversión', () => {
+    expect(formatWeightInput(69.85, 'lb')).toBe('154');
+    expect(parseWeightKg(formatWeightInput(69.85, 'lb'), 'lb')).toBe(69.85);
   });
 });
 

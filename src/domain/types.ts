@@ -117,6 +117,8 @@ export type SessionCheckpoint = {
   segmentIndex: number;
   remainingMs: number;
   updatedAt: string;
+  weightKg?: number | null;
+  routineSnapshotJson?: string;
 };
 
 export type RoutineDraft = {

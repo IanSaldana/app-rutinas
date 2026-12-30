@@ -7,18 +7,25 @@ import {
   getCheckpoint,
   getProfile,
   getRoutineWithItems,
+  insertSession,
   listExercises,
   upsertCheckpoint,
 } from '@/src/data/db/repositories';
 import { DEFAULT_ALERTS } from '@/src/domain/defaults';
 import type { Cue } from '@/src/domain/player/alerts';
-import { createCheckpoint, restorePlayer } from '@/src/domain/player/checkpoint';
+import {
+  checkpointRoutineSnapshot,
+  createCheckpoint,
+  restorePlayer,
+} from '@/src/domain/player/checkpoint';
 import { planFeedback } from '@/src/domain/player/feedback';
 import { createPlayer, step } from '@/src/domain/player/machine';
 import type { PlayerEvent, PlayerState } from '@/src/domain/player/machine';
 import { planNotifications } from '@/src/domain/player/notifications';
 import { buildTimeline } from '@/src/domain/player/timeline';
 import type { Exercise } from '@/src/domain/types';
+import type { RoutineWithItems, Session } from '@/src/domain/types';
+import { createRoutineSnapshot, createSessionFromPlayer } from '@/src/domain/sessions';
 import { emitFeedback, prepareFeedback, stopSpeech } from '@/src/services/feedback';
 import {
   cancelPhaseNotifications,
@@ -37,6 +44,12 @@ export function usePlayerSession(routineId: string | undefined, resume: boolean)
   const writes = useRef<Promise<void>>(Promise.resolve());
   const alerts = useRef(DEFAULT_ALERTS);
   const names = useRef<ReadonlyMap<string, string>>(new Map());
+  const routineRef = useRef<RoutineWithItems | null>(null);
+  const exercisesRef = useRef<ReadonlyMap<string, Exercise>>(new Map());
+  const routineSnapshotRef = useRef<string | null>(null);
+  const weightKgRef = useRef<number | null>(null);
+  const savedSessionRef = useRef<Session | null>(null);
+  const savingSessionRef = useRef<Promise<Session> | null>(null);
 
   const nameOf = useCallback(
     (exerciseId: string) => names.current.get(exerciseId) ?? 'Ejercicio',
@@ -63,6 +76,8 @@ export function usePlayerSession(routineId: string | undefined, resume: boolean)
         next,
         { routineId, sessionId: sessionId.current },
         Date.now(),
+        weightKgRef.current,
+        routineSnapshotRef.current ?? undefined,
       );
       writes.current = writes.current
         .then(() =>
@@ -98,10 +113,20 @@ export function usePlayerSession(routineId: string | undefined, resume: boolean)
       if (!active) return;
       alerts.current = profile.alerts;
       names.current = new Map(catalogue.map((exercise) => [exercise.id, exercise.name]));
+      const exerciseMap = new Map(catalogue.map((exercise) => [exercise.id, exercise]));
+      routineRef.current = routine;
+      exercisesRef.current = exerciseMap;
+      weightKgRef.current = profile.weightKg;
+      routineSnapshotRef.current =
+        (checkpoint ? checkpointRoutineSnapshot(checkpoint) : undefined) ??
+        (routine ? createRoutineSnapshot(routine, exerciseMap) : null);
       setExercises(new Map(catalogue.map((exercise) => [exercise.id, exercise])));
       const restored = resume && checkpoint ? restorePlayer(checkpoint) : null;
       if (restored && checkpoint) {
         sessionId.current = checkpoint.sessionId;
+        if (checkpoint.weightKg !== undefined) weightKgRef.current = checkpoint.weightKg;
+        routineSnapshotRef.current =
+          checkpointRoutineSnapshot(checkpoint) ?? routineSnapshotRef.current;
         commit(restored);
         return;
       }
@@ -154,5 +179,37 @@ export function usePlayerSession(routineId: string | undefined, resume: boolean)
 
   const flush = useCallback(() => writes.current, []);
 
-  return { state, stateRef, exercises, failed, dispatch, flush };
+  const saveSession = useCallback((): Promise<Session> => {
+    if (savedSessionRef.current) return Promise.resolve(savedSessionRef.current);
+    if (savingSessionRef.current) return savingSessionRef.current;
+    const current = stateRef.current;
+    const routine = routineRef.current;
+    if (!current || !routine) return Promise.reject(new Error('La sesión todavía no está lista.'));
+    let session: Session;
+    try {
+      session = createSessionFromPlayer(
+        current,
+        routine,
+        exercisesRef.current,
+        weightKgRef.current,
+        sessionId.current,
+        routineSnapshotRef.current ?? undefined,
+      );
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    const saving = insertSession(db, session)
+      .then(() => {
+        savedSessionRef.current = session;
+        return session;
+      })
+      .catch((error: unknown) => {
+        savingSessionRef.current = null;
+        throw error;
+      });
+    savingSessionRef.current = saving;
+    return saving;
+  }, [db]);
+
+  return { state, stateRef, exercises, failed, dispatch, flush, saveSession };
 }

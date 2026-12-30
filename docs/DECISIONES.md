@@ -91,3 +91,16 @@ Regla general aplicada: **en lo visual manda la maqueta; en lo funcional manda e
 | El permiso de notificaciones se pide al iniciar la rutina | Evita que el diálogo tape la cuenta regresiva |
 | Fase 3 aprobada tras la prueba en iPhone; desfase a 30 min y bloqueo de 2 min quedan sin medición registrada | Visto bueno del usuario; son criterios de aceptación aún por confirmar |
 
+## Fase 4 (cierre de sesión)
+
+| Decisión | Motivo |
+|---|---|
+| Historial abre en Lista; Calendario es una vista alterna mensual con puntos en días con sesiones y filtro por día | Mantiene la composición de `Historial.dc.html` como referencia inicial e incorpora el calendario exigido por el prompt sin quitar el gráfico semanal |
+| Cada sesión conserva el peso del perfil al iniciarla y calcula calorías al cerrarla; si no había peso, calorías y peso quedan `null` | Una edición posterior del perfil no debe reescribir las estimaciones históricas; no se inventa el valor ausente |
+| El checkpoint versionado conserva el peso y la copia de rutina/ejercicios capturados al comenzar; al reanudar se reutilizan | Un cambio posterior del perfil o de la rutina no debe alterar los datos ni el MET de una sesión que sigue en curso |
+| Salir antes de terminar guarda la sesión como incompleta con duraciones realmente registradas; el checkpoint se limpia al cerrar | Cumple el prompt §8 sin ofrecer reanudar una sesión que la persona decidió abandonar |
+| Las sesiones conservan una copia versionada de la rutina y los ejercicios incluidos | Editar o borrar la rutina o el ejercicio no altera el detalle histórico |
+| Las estrellas y la nota se guardan desde el CTA del Resumen; las sesiones incompletas abandonadas antes del Resumen quedan sin calificación ni nota | La referencia solicita guardar al terminar el Resumen y no obliga a interrumpir una salida anticipada para pedir comentarios |
+| El objetivo semanal en Ajustes conserva el rango de 1–7 sesiones del onboarding; el peso puede quedar vacío y kg/lb se convierte a la unidad de almacenamiento kg | Reutiliza el perfil y las reglas ya implementadas en Fase 2 |
+| Fase 4 aprobada tras la prueba del usuario en iPhone | Confirmación explícita de la prueba de resumen, calorías, calificación, nota, historial y ajustes |
+

@@ -20,7 +20,6 @@ import { CountdownOverlay, FinishedOverlay } from '@/src/components/player/Playe
 import { TimerRing } from '@/src/components/player/TimerRing';
 import { CloseIcon, NextIcon, PauseResumeIcon, PreviousIcon } from '@/src/components/ui/Icons';
 import { IllustrationSilhouette } from '@/src/components/ui/IllustrationSilhouette';
-import { sessionTotals } from '@/src/domain/player/machine';
 import { getPlayerView } from '@/src/domain/player/view';
 import { lockLandscape } from '@/src/services/orientation';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -68,12 +67,13 @@ export function PlayerScreen() {
   const { width, height } = useWindowDimensions();
   const { reducedMotion } = useTheme();
   const params = useLocalSearchParams<{ id?: string; continue?: string }>();
-  const { state, stateRef, exercises, failed, dispatch, flush } = usePlayerSession(
+  const { state, stateRef, exercises, failed, dispatch, flush, saveSession } = usePlayerSession(
     params.id,
     params.continue === '1',
   );
   const [illustrationBox, setIllustrationBox] = useState({ width: 0, height: 0 });
   const [ringBox, setRingBox] = useState({ width: 0, height: 0 });
+  const [savingSession, setSavingSession] = useState(false);
 
   useKeepAwake();
   useEffect(() => lockLandscape(), []);
@@ -99,11 +99,31 @@ export function PlayerScreen() {
     if (announcement) AccessibilityInfo.announceForAccessibility(announcement);
   }, [announcement]);
 
-  const leave = useCallback(async () => {
+  const leave = useCallback(() => {
     dispatch('exit');
-    await flush();
-    router.dismissAll();
-  }, [dispatch, flush, router]);
+    async function saveAndClose() {
+      try {
+        await saveSession();
+        await flush();
+        router.dismissAll();
+      } catch (error) {
+        console.warn('No se pudo guardar la sesión incompleta', error);
+        Alert.alert(
+          'No se pudo guardar',
+          'La sesión incompleta no quedó en el historial.',
+          [
+            { text: 'Reintentar', onPress: () => void saveAndClose() },
+            {
+              text: 'Salir sin guardar',
+              style: 'destructive',
+              onPress: () => router.dismissAll(),
+            },
+          ],
+        );
+      }
+    }
+    void saveAndClose();
+  }, [dispatch, flush, router, saveSession]);
 
   const confirmExit = useCallback(() => {
     const wasRunning = stateRef.current?.status === 'running';
@@ -127,7 +147,8 @@ export function PlayerScreen() {
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!stateRef.current || stateRef.current.status === 'finished') router.dismissAll();
+      if (!stateRef.current) router.dismissAll();
+      else if (stateRef.current.status === 'finished') return true;
       else confirmExit();
       return true;
     });
@@ -198,17 +219,17 @@ export function PlayerScreen() {
     set({ width: boxWidth, height: boxHeight });
   };
 
-  const showSummary = () => {
-    const totals = sessionTotals(state);
-    router.replace({
-      pathname: '/resumen',
-      params: {
-        workSec: String(Math.round(totals.workMs / 1000)),
-        restSec: String(Math.round(totals.restMs / 1000)),
-        completed: String(totals.completedCount),
-        skipped: String(totals.skippedCount),
-      },
-    });
+  const showSummary = async () => {
+    if (savingSession) return;
+    setSavingSession(true);
+    try {
+      const session = await saveSession();
+      router.replace({ pathname: '/resumen', params: { sessionId: session.id } });
+    } catch (error) {
+      console.warn('No se pudo guardar la sesión', error);
+      Alert.alert('No se pudo guardar', 'La sesión no quedó en el historial. Inténtalo de nuevo.');
+      setSavingSession(false);
+    }
   };
 
   const roundButton = {

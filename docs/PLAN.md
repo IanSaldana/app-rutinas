@@ -57,13 +57,16 @@ La pausa ante llamadas queda para la compilación propia; las mediciones de desf
 - [ ] Verificar rutina de 30 min con <1 s de desfase y bloqueo de 2 min con fase correcta al volver.
 
 ## Fase 4 — Cierre de sesión
-- [ ] `calories.ts`: `kcal = MET × peso kg × horas` con MET 1.5 en descanso, sin contar pausas; pruebas unitarias.
-- [ ] Resumen final: tiempo total, activo y de descanso, ejercicios completados y omitidos.
-- [ ] Calorías redondeadas como "aprox." con nota de estimación; sin peso, invitar a ingresarlo.
-- [ ] Calificación animada de 1 a 5 estrellas y campo de nota libre.
-- [ ] Guardar sesión con copia inmutable de la rutina y sus ejercicios; sesiones cortadas se guardan como incompletas con datos reales.
-- [ ] Mostrar la última nota en la Preparación de la misma rutina.
-- [ ] Historial: lista, calendario, detalle de sesión, gráfico de minutos por semana y racha.
+- [x] `calories.ts`: `kcal = MET × peso kg × horas` con MET 1.5 en descanso, sin contar pausas; pruebas unitarias.
+- [x] Resumen final: tiempo total, activo y de descanso, ejercicios completados y omitidos.
+- [x] Calorías redondeadas como "aprox." con nota de estimación; sin peso, invitar a ingresarlo.
+- [x] Calificación animada de 1 a 5 estrellas y campo de nota libre.
+- [x] Guardar sesión con copia inmutable de la rutina y sus ejercicios; sesiones cortadas se guardan como incompletas con datos reales.
+- [x] Mostrar la última nota en la Preparación de la misma rutina.
+- [x] Historial: lista, calendario, detalle de sesión, gráfico de minutos por semana y racha.
+- [x] Ajustes: editar peso, unidad y objetivo semanal.
+- [x] TypeScript, pruebas unitarias y exportación iOS verificadas.
+- [x] Prueba en iPhone completada y Fase 4 aprobada por el usuario.
 - [ ] Verificar y pedir visto bueno para Fase 5.
 
 ## Fase 5 — Importar y exportar
