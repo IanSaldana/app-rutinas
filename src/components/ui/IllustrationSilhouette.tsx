@@ -8,10 +8,12 @@ export function IllustrationSilhouette({
   illustrationKey,
   size,
   color,
+  floorColor,
 }: {
   illustrationKey: IllustrationKey;
   size: number;
   color: string;
+  floorColor?: string;
 }) {
   const spec = ILLUSTRATIONS[illustrationKey];
   return (
@@ -21,6 +23,9 @@ export function IllustrationSilhouette({
       viewBox={`0 0 ${stroke.illustrationViewBox} ${stroke.illustrationViewBox}`}
       aria-hidden
     >
+      {floorColor && (
+        <Path d="M14 184H186" stroke={floorColor} strokeWidth={stroke.floor} strokeLinecap="round" />
+      )}
       <Circle cx={spec.x} cy={spec.y} r={stroke.illustrationHeadRadius} fill={color} />
       <Path
         d={spec.d}

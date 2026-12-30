@@ -137,6 +137,52 @@ export function SearchIcon({ color }: { color: string }) {
   );
 }
 
+function TransportIcon({ color, d }: { color: string; d: string }) {
+  return (
+    <Svg width={layout.playerTransportIcon} height={layout.playerTransportIcon} viewBox="0 0 20 20" aria-hidden>
+      <Path
+        d={d}
+        fill={color}
+        stroke={color}
+        strokeWidth={stroke.transport}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function PreviousIcon({ color }: { color: string }) {
+  return <TransportIcon color={color} d="M17 3v14L7 10zM4 3v14" />;
+}
+
+export function NextIcon({ color }: { color: string }) {
+  return <TransportIcon color={color} d="M3 3v14l10-7zM16 3v14" />;
+}
+
+export function PauseResumeIcon({ color, paused }: { color: string; paused: boolean }) {
+  return (
+    <Svg width={layout.playerPauseIcon} height={layout.playerPauseIcon} viewBox="0 0 28 28" aria-hidden>
+      <Path
+        d={paused ? 'M7 4l16 10-16 10z' : 'M8 5v18M20 5v18'}
+        fill={color}
+        stroke={color}
+        strokeWidth={stroke.pause}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function CloseIcon({ color }: { color: string }) {
+  return (
+    <Svg width={layout.playerCloseIcon} height={layout.playerCloseIcon} viewBox="0 0 18 18" aria-hidden>
+      <Path d="M3 3l12 12M15 3L3 15" stroke={color} strokeWidth={stroke.icon} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export const ICON_COLORS = {
   white: colors.surface,
   ink: colors.ink,

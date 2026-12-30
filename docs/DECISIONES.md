@@ -28,7 +28,7 @@ Regla general aplicada: **en lo visual manda la maqueta; en lo funcional manda e
 | **Expo Go SDK 58** en Fases 1–6 desde Windows + iPhone; development build local gratis (`npx expo run:ios --device`, Personal Team) diferido a Fase 7 | No hay Mac ni cuenta de Apple de pago; todos los módulos de las Fases 1–6 están incluidos en Expo Go. El dev build con módulos nativos exige macOS + Xcode (o EAS con cuenta de pago) |
 | `expo-notifications` con `enableRemoteNotifications: false` y solo notificaciones locales | No se necesita APNs ni push remoto; evita requisitos de cuenta de pago en Personal Team |
 | `expo-audio` con `interruptionMode: 'duckOthers'` y `enableBackgroundPlayback: true` | API oficial verificada en SDK 58: baja el volumen de otras apps sin detenerlas, cumple el requisito de avisos sobre música y añade `UIBackgroundModes: audio` (permitido sin cuenta de pago) |
-| `expo-screen-orientation`: `Stack.Screen options={{ orientation: 'landscape' }}` + `lockAsync`/`unlockAsync` en `finally` + `ios.requireFullScreen: true`, con layout adaptable | Recomendación oficial por pantalla; en iOS 27 el sistema puede rechazar el lock en apps redimensionables, por lo que el reproductor debe adaptarse al espacio disponible |
+| `expo-screen-orientation`: `Stack.Screen options={{ orientation: 'landscape' }}` + `lockAsync` (sin `unlockAsync`, ver Fase 3B) + `ios.requireFullScreen: true`, con layout adaptable | Recomendación oficial por pantalla; en iOS 27 el sistema puede rechazar el lock en apps redimensionables, por lo que el reproductor debe adaptarse al espacio disponible |
 | `expo-sqlite` sin ORM, con WAL, `PRAGMA user_version`, migraciones y repositorios propios | Persistencia local simple, sin dependencias extra; inspector integrado (`Shift+M`) para verificar el seed |
 | Sesión del historial con `routineSnapshot` inmutable + `session_checkpoints` separado | Editar o borrar una rutina no debe alterar el historial (prompt §9); el checkpoint permite "Continuar rutina" y recuperar tras cierre (prompt §7 y §3) |
 | Temporizador con marcas de tiempo, timeline generado de forma pura y máquina de estados separada de la UI | Evita desfase en 30 min, hace testeable la lógica y permite recuperar fase exacta tras segundo plano (prompt §7 y §13) |
@@ -49,4 +49,45 @@ Regla general aplicada: **en lo visual manda la maqueta; en lo funcional manda e
 | El borrador de una rutina nueva usa una clave fija y solo se guarda si hay cambios | Permite recuperarlo al volver a pulsar "+" sin preguntar por borradores vacíos |
 | `PRAGMA foreign_keys = ON` en cada arranque | SQLite lo aplica por conexión; antes solo se activaba al migrar |
 | Fase 2 aprobada tras la prueba en iPhone, con las diferencias anteriores respecto a la maqueta | Visto bueno del usuario; el menú de acciones en Android (Alert limitado a 3 botones) queda como deuda porque la prueba fue en iOS |
+
+## Fase 3A (motor del temporizador)
+
+| Decisión | Motivo |
+|---|---|
+| "Siguiente" en trabajo pasa a su descanso y el ejercicio cuenta como omitido | Elegido por el usuario; coincide con `Reproductor.dc.html` |
+| "Anterior" en trabajo va al ejercicio previo (en el primero lo reinicia); en descanso repite el recién hecho | Elegido por el usuario; coincide con `Reproductor.dc.html` |
+| Tras cerrar la app la sesión vuelve en pausa, en la fase y el tiempo guardados | Elegido por el usuario. El checkpoint debe guardarse al cambiar de fase, pausar o ir a segundo plano |
+| Durante la cuenta inicial se ignoran "Siguiente" y "Anterior" | El overlay de cuenta tapa los controles |
+| Los avisos con más de 1 s de retraso se descartan | Evita una ráfaga de sonidos al volver del segundo plano |
+| Un ejercicio completado sigue completado aunque se repita y se salte; el tiempo repetido sí se suma | El resumen cuenta ejercicios una vez y el tiempo real completo |
+| `timeline_json` guarda un objeto versionado con segmentos, registro, duración actual e inicio | Permite recuperar la sesión sin migrar `session_checkpoints` |
+
+## Fase 3B (Preparación y Reproductor)
+
+| Decisión | Motivo |
+|---|---|
+| Con una sesión pendiente, Preparación ofrece "Continuar rutina" y "Empezar de nuevo" | Elegido por el usuario |
+| "Ver resumen" abre una pantalla provisional con los totales; la sesión **no se guarda en el historial** hasta la Fase 4 | Elegido por el usuario |
+| Salir pide confirmación, pausa el tiempo mientras el diálogo está abierto y descarta el checkpoint | Evita perder segundos mientras se decide; salir es una acción deliberada |
+| La app queda en vertical (`Stack` `portrait_up`, `app.json` `default`) y solo el reproductor en horizontal | `app.json` en `portrait` impediría rotar el reproductor |
+| Al salir del reproductor se bloquea en `PORTRAIT_UP` y no se llama a `unlockAsync` (reemplaza `lockAsync`/`unlockAsync` en `finally`) | `unlockAsync` antes de que iOS termine de girar fuerza de nuevo la orientación horizontal y la app quedaba atascada |
+| Con `reduce motion` el anillo avanza segundo a segundo y no hay transición de color | Respeta la preferencia del sistema sin perder información |
+| Con más de 24 ejercicios totales la barra de progreso es continua | Los segmentos serían demasiado estrechos |
+| Los controles no se atenúan en pausa ni con lector de pantalla activo | Accesibilidad |
+| Reproductor silencioso y sin minicontrol de música | Sonidos, vibración, voz y notificaciones son la siguiente subfase; música es Fase 7 |
+
+## Fase 3C (avisos y segundo plano)
+
+| Decisión | Motivo |
+|---|---|
+| Con el teléfono bloqueado avisan las notificaciones locales, no audio continuo | Elegido por el usuario; es lo que pide el prompt §7 |
+| La pausa ante llamadas se difiere a la compilación propia | Elegido por el usuario; desde JavaScript no se distingue una llamada del centro de control |
+| Siete tonos propios generados con `scripts/generate-sounds.mjs` | Sin problemas de licencia y reproducibles |
+| `shouldPlayInBackground: false`; el plugin de `expo-audio` mantiene `enableBackgroundPlayback: true` | Evita sonidos duplicados con las notificaciones |
+| La voz usa su propia sesión de audio (`useApplicationAudioSession: false`) | iOS baja la música solo mientras habla y la restaura |
+| Si coinciden varios avisos suena uno: fin, cambio, inicio, descanso, cambio de lado, 10 s, cuenta | Evita sonidos superpuestos |
+| Los interruptores por evento afectan a sonido, vibración y notificaciones de ese evento; el cambio sin descanso usa el de "Inicio" | Un interruptor por tipo de aviso |
+| Las notificaciones usan el sonido de iOS y solo anuncian cambios de fase, hasta 64 | Los sonidos propios requieren compilar; 64 es el límite de pendientes de iOS |
+| El permiso de notificaciones se pide al iniciar la rutina | Evita que el diálogo tape la cuenta regresiva |
+| Fase 3 aprobada tras la prueba en iPhone; desfase a 30 min y bloqueo de 2 min quedan sin medición registrada | Visto bueno del usuario; son criterios de aceptación aún por confirmar |
 

@@ -194,6 +194,7 @@ export const geometry = {
   ringRadius: 116,
   ringStroke: 18,
   ringDasharray: 728.8,
+  ringViewBox: 254,
 } as const;
 
 export const stroke = {
@@ -212,6 +213,9 @@ export const stroke = {
   focus: 2,
   input: 2,
   card: 1,
+  transport: 2.4,
+  pause: 3,
+  floor: 4,
 } as const;
 
 export const layout = {
@@ -283,6 +287,28 @@ export const layout = {
   musicButtonHeight: 46,
   dragActivation: 10,
   imageQuality: 0.8,
+  playerPaddingX: 48,
+  playerPaddingTop: 16,
+  playerPaddingBottom: 14,
+  playerHeaderHeight: 48,
+  playerFooterHeight: 44,
+  playerIllustration: 236,
+  playerControl: 52,
+  playerPause: 76,
+  playerBarHeight: 8,
+  playerBarGap: 5,
+  playerBarRadius: 4,
+  playerMaxSegments: 24,
+  playerMaxFontScale: 1.3,
+  playerDimOpacity: 0.35,
+  playerTransportIcon: 20,
+  playerPauseIcon: 28,
+  playerCloseIcon: 18,
+  countdownColumnWidth: 330,
+  countdownNumberWidth: 340,
+  countdownPaddingX: 64,
+  countdownHeightRatio: 0.87,
+  settingsRowHeight: 48,
 } as const;
 
 export const motion = {
@@ -291,6 +317,9 @@ export const motion = {
   normal: 300,
   phase: 400,
   starStagger: 30,
+  controlsIdle: 4000,
+  tick: 200,
+  hapticGap: 150,
 } as const;
 
 export const phaseThemes = {
@@ -299,18 +328,24 @@ export const phaseThemes = {
     panel: colors.navy,
     fg: colors.surface,
     muted: colors.steel,
+    ring: colors.amber,
+    track: colors.navyMuted,
   },
   warning: {
     bg: colors.amber,
-    panel: colors.amberMid,
+    panel: colors.amberStrong,
     fg: colors.ink,
     muted: colors.navyMuted,
+    ring: colors.ink,
+    track: colors.amberDeep,
   },
   rest: {
     bg: colors.sky,
-    panel: colors.skySoft,
+    panel: colors.chip,
     fg: colors.ink,
     muted: colors.navyMuted,
+    ring: colors.ink,
+    track: colors.skyStrong,
   },
 } as const;
 

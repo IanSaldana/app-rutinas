@@ -228,7 +228,7 @@ export function HomeScreen() {
 
         {interrupted && (
           <Pressable
-            onPress={() => router.push({ pathname: '/preparacion', params: { id: interrupted.id, continue: '1' } })}
+            onPress={() => router.push({ pathname: '/preparacion', params: { id: interrupted.id } })}
             accessibilityRole="button"
             style={{
               backgroundColor: colors.amberSoft,

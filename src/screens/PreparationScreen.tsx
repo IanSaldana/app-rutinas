@@ -1,13 +1,21 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChevronLeftIcon, ICON_COLORS } from '@/src/components/ui/Icons';
 import { IllustrationSilhouette } from '@/src/components/ui/IllustrationSilhouette';
-import { getRoutineWithItems, listExercises, listSessions, markRoutineStarted } from '@/src/data/db/repositories';
+import {
+  clearCheckpoint,
+  getCheckpoint,
+  getRoutineWithItems,
+  listExercises,
+  listSessions,
+  markRoutineStarted,
+} from '@/src/data/db/repositories';
 import { formatDuration } from '@/src/domain/defaults';
+import { restorePlayer } from '@/src/domain/player/checkpoint';
 import {
   cloneRoutineToEditor,
   computeRoutineDurationSec,
@@ -15,6 +23,7 @@ import {
   formatNoteTitle,
 } from '@/src/domain/rutinas';
 import type { Exercise, RoutineWithItems, Session } from '@/src/domain/types';
+import { requestNotificationPermission } from '@/src/services/notifications';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import {
   colors as palette,
@@ -35,45 +44,53 @@ export function PreparationScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ id?: string | string[]; continue?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
   const routeId = typeof params.id === 'string' ? params.id : undefined;
-  const isContinue = params.continue === '1';
   const { colors } = useTheme();
 
   const [routine, setRoutine] = useState<RoutineWithItems | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [canContinue, setCanContinue] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    void Promise.all([
-      routeId ? getRoutineWithItems(db, routeId) : null,
-      listExercises(db),
-      listSessions(db),
-    ]).then(([found, catalogue, history]) => {
-      if (!active) return;
-      setRoutine(found);
-      setExercises(catalogue);
-      setSessions(history);
-      setLoaded(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [db, routeId]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void Promise.all([
+        routeId ? getRoutineWithItems(db, routeId) : null,
+        listExercises(db),
+        listSessions(db),
+        routeId ? getCheckpoint(db, routeId) : null,
+      ]).then(([found, catalogue, history, checkpoint]) => {
+        if (!active) return;
+        setRoutine(found);
+        setExercises(catalogue);
+        setSessions(history);
+        setCanContinue(checkpoint !== null && restorePlayer(checkpoint) !== null);
+        setLoaded(true);
+      });
+      return () => {
+        active = false;
+      };
+    }, [db, routeId]),
+  );
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const durationSec = routine ? computeRoutineDurationSec(cloneRoutineToEditor(routine)) : 0;
   const lastNote = routine ? findLastNote(sessions, routine.id) : null;
-  const actionLabel = isContinue ? 'Continuar rutina' : 'Iniciar rutina';
 
-  const start = async () => {
+  const start = async (resume: boolean) => {
     if (!routine) return;
-    await markRoutineStarted(db, routine.id, new Date().toISOString());
-    Alert.alert(actionLabel, 'El reproductor de entrenamiento estará disponible en la Fase 3.', [
-      { text: 'Entendido', onPress: () => router.back() },
-    ]);
+    if (!resume) {
+      await clearCheckpoint(db, routine.id);
+      await markRoutineStarted(db, routine.id, new Date().toISOString());
+    }
+    await requestNotificationPermission();
+    router.push({
+      pathname: '/reproductor',
+      params: resume ? { id: routine.id, continue: '1' } : { id: routine.id },
+    });
   };
 
   return (
@@ -225,9 +242,9 @@ export function PreparationScreen() {
 
       {routine && (
         <SafeAreaView edges={['bottom']}>
-          <View style={{ paddingHorizontal: layout.screenPadding, paddingBottom: spacing[12] }}>
+          <View style={{ paddingHorizontal: layout.screenPadding, paddingBottom: spacing[12], gap: spacing[8] }}>
             <Pressable
-              onPress={() => void start()}
+              onPress={() => void start(canContinue)}
               accessibilityRole="button"
               style={{
                 minHeight: geometry.buttonHeight,
@@ -237,8 +254,19 @@ export function PreparationScreen() {
                 justifyContent: 'center',
               }}
             >
-              <Text style={[typography.cta, { color: palette.ink }]}>{actionLabel}</Text>
+              <Text style={[typography.cta, { color: palette.ink }]}>
+                {canContinue ? 'Continuar rutina' : 'Iniciar rutina'}
+              </Text>
             </Pressable>
+            {canContinue && (
+              <Pressable
+                onPress={() => void start(false)}
+                accessibilityRole="button"
+                style={{ minHeight: geometry.touchMin, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Text style={[typography.bodyBold, { color: colors.ink }]}>Empezar de nuevo</Text>
+              </Pressable>
+            )}
           </View>
         </SafeAreaView>
       )}

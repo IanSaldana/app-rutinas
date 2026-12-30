@@ -21,8 +21,8 @@
 ## Stack verificado (docs oficiales, dic 2026)
 - Expo SDK **58** (última estable; 59 en beta), RN 0.88, React 19.3, Node ≥22.13, Expo Router, Zustand, Zod.
 - `expo-sqlite ~58.0.20`: `SQLiteProvider`/`useSQLiteContext`, `runAsync`/`getAllAsync`, `withExclusiveTransactionAsync`, WAL + `user_version`, inspector `Shift+M`.
-- `expo-audio ~58.0.12`: `useAudioPlayer`/`createAudioPlayer`, `setAudioModeAsync({ interruptionMode: 'duckOthers', playsInSilentMode: true, shouldPlayInBackground: true })`, plugin `enableBackgroundPlayback: true`.
-- `expo-screen-orientation ~58.0.4`: `Stack.Screen options={{ orientation: 'landscape' }}` + `lockAsync`/`unlockAsync` en `finally`; `ios.requireFullScreen: true`; iOS 27 puede rechazar el lock → layout adaptable.
+- `expo-audio ~58.0.12`: `useAudioPlayer`/`createAudioPlayer`, `setAudioModeAsync({ interruptionMode: 'duckOthers', playsInSilentMode: true, shouldPlayInBackground: false })`, plugin `enableBackgroundPlayback: true`.
+- `expo-screen-orientation ~58.0.4`: `Stack.Screen options={{ orientation: 'landscape' }}` + `lockAsync`; al salir del reproductor bloquear `PORTRAIT_UP` sin `unlockAsync` (atascaba la app en horizontal); `ios.requireFullScreen: true`; iOS 27 puede rechazar el lock → layout adaptable.
 - `expo-notifications ~58.1.12`: locales con `scheduleNotificationAsync` + `TIME_INTERVAL`; plugin `enableRemoteNotifications: false`.
 - Tipografía: **Archivo variable TTF** (`wght`/`wdth`) + `fontVariationSettings: "'wght' 700, 'wdth' 112"` (RN 0.88). `fontVariant: ['tabular-nums']`.
 - `expo-file-system` API nueva (`File`/`Directory`/`Paths`); Reanimated, Gesture Handler, `react-native-svg`, `expo-keep-awake`, `expo-haptics`, `expo-image`, `expo-document-picker`, `expo-speech`.
@@ -34,6 +34,9 @@
 - Reproductor: tiempo por timestamps, anillo en hilo de UI, checkpoints en cada cambio de fase, notificaciones al salir de la app.
 
 ## Próximo paso
-- **Fase 2 (Rutinas) completa y aprobada en iPhone**: `tsc`, `npx vitest run` (24), `expo-doctor` y bundle iOS correctos. No empezar Fase 3 (Reproductor) sin petición del usuario.
-- Pendiente menor: menú de acciones en Android (Alert solo muestra 3 botones). Fase 3 conecta el reproductor en Preparación; Fase 5 el botón "Importar".
+- **Fase 2 (Rutinas) completa y aprobada en iPhone**.
+- **Fase 3 (Reproductor) completa y aprobada en iPhone**: motor en `src/domain/player/`, UI en `src/screens/player/`, avisos en `src/services/`; resumen provisional (no guarda historial).
+- Diferido a compilación propia: pausa ante llamada. Sin medición registrada: 30 min sin desfase y bloqueo de 2 min.
+- Siguiente: Fase 4 (no iniciar sin visto bueno).
+- Pendiente menor: menú de acciones en Android (Alert solo muestra 3 botones). Fase 5 conecta el botón "Importar".
 - Migración SQL como string TS (`001_initial.ts`) para compatibilidad con Metro sin configuración de artefactos `.sql`.

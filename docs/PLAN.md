@@ -35,19 +35,26 @@ Reglas: una fase a la vez, **no avanzar sin aprobación**. Al cerrar cada fase: 
 - [x] Verificar criterio "crear rutina de 5 ejercicios en <1 min" y pedir visto bueno para Fase 3.
 
 ## Fase 3 — Reproductor
-- [ ] `timeline.ts`: generar segmentos desde la rutina (cuenta, trabajo, descansos, descanso entre vueltas).
-- [ ] `machine.ts`: máquina pura (`ready → countdown → work → rest → finished`, `paused` ortogonal) y eventos.
-- [ ] `timer.ts`: cálculo por marcas de tiempo, pausa/reanudación y recuperación tras segundo plano.
-- [ ] `alerts.ts`: aviso a los 10 s (o 3 s si trabajo ≤15 s), mitad de tiempo en unilateral, descanso 0, 3-2-1 al final del descanso.
-- [ ] Pruebas unitarias de la máquina de estados y la generación de timeline.
-- [ ] Rotación a horizontal, ocultar barra de estado y liberar orientación en `finally` incluso ante errores.
-- [ ] UI horizontal: título y progreso, ilustración a la izquierda, anillo circular con `fontVariationSettings`/tabular a la derecha, zonas seguras.
-- [ ] Controles (pausar, anterior, siguiente, sumar 10 s al descanso, salir con confirmación) que se atenúan y reaparecen al tocar; minicontrol de música.
-- [ ] Overlays: cuenta 3-2-1 con "Comenzar" si se pausó y pantalla "Rutina terminada".
-- [ ] Sonidos diferenciados por evento con `expo-audio` (`duckOthers`), vibración diferenciada, voz opcional en español e interruptores por tipo.
-- [ ] `expo-keep-awake`, precarga de la imagen siguiente y guardado de checkpoint en cada cambio de fase.
-- [ ] Notificaciones locales para cambios de fase en segundo plano, cancelación al volver o pausar y pausa automática ante llamada entrante.
-- [ ] Verificar rutina de 30 min con <1 s de desfase y bloqueo de 2 min con fase correcta al volver; pedir visto bueno para Fase 4.
+**Completada y aprobada** por el usuario en iPhone (3A motor, 3B Preparación y Reproductor sin música, 3C avisos, segundo plano y notificaciones). Verificada con `tsc`, pruebas, `expo-doctor` y bundle iOS.
+La pausa ante llamadas queda para la compilación propia; las mediciones de desfase y bloqueo siguen sin registrar.
+
+- [x] `timeline.ts`: generar segmentos desde la rutina (cuenta, trabajo, descansos, descanso entre vueltas).
+- [x] `machine.ts`: máquina pura (`ready → countdown → work → rest → finished`, `paused` ortogonal) y eventos.
+- [x] `timer.ts`: cálculo por marcas de tiempo, pausa/reanudación y recuperación tras segundo plano.
+- [x] `alerts.ts`: aviso a los 10 s (o 3 s si trabajo ≤15 s), mitad de tiempo en unilateral, descanso 0, 3-2-1 al final del descanso.
+- [x] `checkpoint.ts`: serializar y restaurar la sesión (sin conectar aún a SQLite).
+- [x] Pruebas unitarias de la máquina de estados y la generación de timeline.
+- [x] Rotación a horizontal, ocultar barra de estado y volver a vertical al salir, incluso si falla el bloqueo horizontal.
+- [x] UI horizontal: título y progreso, ilustración a la izquierda, anillo circular con `fontVariationSettings`/tabular a la derecha, zonas seguras.
+- [x] Controles (pausar, anterior, siguiente, sumar 10 s al descanso, salir con confirmación) que se atenúan y reaparecen al tocar. El minicontrol de música pasa a Fase 7.
+- [x] Overlays: cuenta 3-2-1 con "Comenzar" si se pausó y pantalla "Rutina terminada".
+- [x] "Ver resumen" abre un resumen provisional con los totales (el definitivo es de Fase 4).
+- [x] Sonidos diferenciados por evento con `expo-audio` (`duckOthers`), vibración diferenciada, voz opcional en español e interruptores por tipo (sección de avisos en Ajustes).
+- [x] `expo-keep-awake`, precarga de la imagen siguiente y guardado de checkpoint en cada cambio de fase.
+- [x] Notificaciones locales para cambios de fase en segundo plano, cancelación al volver o pausar.
+- [ ] Pausa automática ante llamada entrante (diferida a la compilación propia).
+- [x] Visto bueno del usuario a la Fase 3.
+- [ ] Verificar rutina de 30 min con <1 s de desfase y bloqueo de 2 min con fase correcta al volver.
 
 ## Fase 4 — Cierre de sesión
 - [ ] `calories.ts`: `kcal = MET × peso kg × horas` con MET 1.5 en descanso, sin contar pausas; pruebas unitarias.
